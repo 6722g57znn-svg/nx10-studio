@@ -3,249 +3,277 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>NX 10 Studio v2 — 2D PDF / DXF to 3D CAD</title>
+<title>NX 10 — [No Part]</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root {
-    --nx-dark: #0e324d;
-    --nx-blue: #005b99;
-    --nx-accent: #1976b8;
-    --nx-ribbon: #eef2f7;
-    --nx-border: #b3c1d1;
-    --nx-text: #182736;
-    --nx-muted: #4f6275;
-    --nx-green: #247d37;
+    /* Exact classic Siemens NX 10 light metallic grey/beige theme from PC monitor */
+    --nx-bar: #e3e7ed;
+    --nx-ribbon-top: #f7f8fa;
+    --nx-ribbon-bot: #e3e6eb;
+    --nx-border: #c2c8d1;
+    --nx-green: #4b9c43;
+    --nx-green-dark: #3a7d34;
+    --nx-blue: #006699;
+    --nx-text: #222933;
+    --nx-muted: #5b6673;
+    --nx-hover: #dbe8f4;
+    --nx-active: #c8ddf0;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-    font-size: 12px; color: var(--nx-text); background: #cfdce8;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px; color: var(--nx-text); background: #edf0f4;
     display: flex; flex-direction: column;
   }
 
-  /* Title Bar */
-  .title-bar {
-    height: 36px; background: linear-gradient(180deg, #1b507c 0%, #0e324d 100%);
-    color: #fff; display: flex; align-items: center; justify-content: space-between;
-    padding: 0 8px; gap: 6px; flex-shrink: 0; z-index: 30;
+  /* Quick Access / Title Bar (Classic NX 10 light grey) */
+  .titlebar {
+    height: 30px; background: linear-gradient(180deg, #eff2f6 0%, #dce1e8 100%);
+    border-bottom: 1px solid #c0c6cf;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px; gap: 8px; flex-shrink: 0; font-size: 11.5px;
   }
-  .tb-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .nx-logo {
-    background: linear-gradient(135deg, #27a4d6, #005b99);
-    padding: 2px 6px; border-radius: 3px; font-weight: 800; font-size: 11px;
-    border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0;
+  .tb-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .nx-mark { font-weight: 900; font-size: 13px; color: #004e59; letter-spacing: -0.5px; }
+  .nx-mark span { color: #1b8a44; }
+  .tb-win { color: #36414f; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-r { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .siemens-txt { font-weight: 800; font-size: 11px; color: #007a78; letter-spacing: 0.8px; }
+  .cmd-find {
+    width: 120px; height: 20px; border: 1px solid #b8c0ca; border-radius: 2px;
+    background: #fff; padding: 0 6px; font-size: 10.5px; user-select: text;
   }
-  .tb-title { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .menu-wrap { position: relative; flex-shrink: 0; }
+
+  /* Ribbon Tabs (Green File + Home / Curve / Feature / Tools / View) */
+  .rtabs {
+    height: 26px; background: #e6eaef; border-bottom: 1px solid #bfc6cf;
+    display: flex; align-items: flex-end; padding: 0 6px; gap: 2px;
+    flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  .rtabs::-webkit-scrollbar { display: none; }
+  .file-tab {
+    background: linear-gradient(180deg, #5cb154, #3d8b36); color: #fff;
+    border: 1px solid #2e6e29; border-bottom: none; border-radius: 2px 2px 0 0;
+    padding: 4px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  }
+  .file-tab:hover { background: linear-gradient(180deg, #68bd60, #46993f); }
+  .rtab {
+    padding: 4px 11px; border: 1px solid transparent; border-bottom: none;
+    border-radius: 2px 2px 0 0; background: transparent; color: #2b3540;
+    font-size: 11.5px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .rtab.active {
+    background: var(--nx-ribbon-top); border-color: #bfc6cf;
+    font-weight: 600; position: relative; top: 1px; padding-bottom: 5px;
+  }
+
+  /* Ribbon Bar */
+  .rbar {
+    height: 68px; background: linear-gradient(180deg, var(--nx-ribbon-top) 0%, var(--nx-ribbon-bot) 100%);
+    border-bottom: 1px solid #b5bdc8; display: flex; align-items: stretch;
+    padding: 3px 6px; gap: 4px; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  .rbar::-webkit-scrollbar { display: none; }
+  .rgrp {
+    display: flex; flex-direction: column; justify-content: space-between;
+    border-right: 1px solid #cfd5de; padding-right: 6px; margin-right: 2px; flex-shrink: 0;
+  }
+  .rgrp:last-child { border-right: none; }
+  .rbtns { display: flex; gap: 2px; align-items: center; flex: 1; }
+  .rlbl { text-align: center; font-size: 9.5px; color: var(--nx-muted); white-space: nowrap; }
+  .rb {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 50px; height: 47px; padding: 3px 5px; border-radius: 2px;
+    border: 1px solid transparent; background: transparent; cursor: pointer;
+    color: var(--nx-text); font-size: 10px; line-height: 1.1; gap: 2px; white-space: nowrap;
+  }
+  .rb svg { width: 19px; height: 19px; }
+  .rb:hover { background: var(--nx-hover); border-color: #9cbcd9; }
+  .rb.active { background: var(--nx-active); border-color: #6b9ec9; font-weight: 600; }
+  .rb.green { background: #e3f2e1; border-color: #79b872; color: #1d5c18; font-weight: 600; }
+
+  /* Sub-strip Menu bar (exact NX 10 style) */
+  .menubar {
+    height: 24px; background: #eff2f5; border-bottom: 1px solid #c6ccd4;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6px; flex-shrink: 0; position: relative; z-index: 25;
+  }
   .menu-btn {
-    background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28);
-    border-radius: 3px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
-    white-space: nowrap;
+    background: #fff; border: 1px solid #bfc6cf; border-radius: 2px;
+    padding: 1px 8px; font-size: 11px; color: #222; cursor: pointer;
   }
-  .menu-btn:hover { background: rgba(255,255,255,0.28); }
+  .menu-btn:hover { background: #e4eef7; }
   .menu-dd {
-    display: none; position: absolute; top: 30px; left: 0; width: 195px;
-    background: #fff; color: var(--nx-text); border: 1px solid #7f98b2;
-    border-radius: 4px; box-shadow: 0 10px 26px rgba(10,30,55,0.28); z-index: 50;
-    padding: 4px 0;
+    display: none; position: absolute; top: 24px; left: 6px; width: 210px;
+    background: #fff; border: 1px solid #9aa4b2; box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    z-index: 50; padding: 3px 0;
   }
   .menu-dd.open { display: block; }
   .menu-dd button {
     width: 100%; text-align: left; background: none; border: none;
-    padding: 7px 12px; font-size: 12px; color: var(--nx-text); cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 12px; font-size: 11.5px; color: #1f2833; cursor: pointer;
   }
-  .menu-dd button:hover { background: #dbeaf8; color: var(--nx-blue); }
-  .menu-dd .sep { height: 1px; background: #e1e8f0; margin: 3px 0; }
+  .menu-dd button:hover { background: #d6e7f7; }
+  .menu-dd .sep { height: 1px; background: #e3e7ed; margin: 3px 0; }
+  .touch-pill {
+    font-size: 10.5px; color: #405061; display: flex; align-items: center; gap: 4px;
+  }
 
-  .tb-right { display: flex; gap: 4px; flex-shrink: 0; }
-  .tb-btn {
-    background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24);
-    border-radius: 3px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
-    white-space: nowrap;
+  /* ==================== WELCOME TO NX! START SCREEN ==================== */
+  .welcome-screen {
+    flex: 1; display: flex; min-height: 0; background: #f2f4f7;
+    position: relative; overflow: hidden;
   }
-  .tb-btn.accent { background: #1d86cc; border-color: #70c2f7; }
+  .welcome-screen.hidden { display: none; }
+  .welcome-left {
+    flex: 1; position: relative; display: flex; padding: 28px 20px; gap: 22px;
+    overflow-y: auto;
+    background: linear-gradient(135deg, #f7f8fa 0%, #eaedf2 100%);
+  }
+  /* Giant translucent NX SIEMENS watermark matching user's monitor photo */
+  .nx-watermark {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; pointer-events: none;
+    opacity: 0.09; user-select: none;
+  }
+  .nx-watermark .big-nx { font-size: 160px; font-weight: 900; letter-spacing: -8px; line-height: 0.85; color: #203647; }
+  .nx-watermark .big-si { font-size: 28px; font-weight: 800; letter-spacing: 8px; color: #00646e; margin-top: 8px; }
 
-  /* Ribbon Tabs */
-  .ribbon-tabs {
-    display: flex; align-items: flex-end; background: #d9e2ec;
-    border-bottom: 1px solid var(--nx-border); padding: 3px 6px 0;
-    gap: 2px; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  .w-links {
+    width: 132px; display: flex; flex-direction: column; gap: 7px;
+    font-size: 11.5px; color: #364759; text-align: right; flex-shrink: 0;
+    z-index: 2; padding-top: 24px;
   }
-  .ribbon-tabs::-webkit-scrollbar { display: none; }
-  .r-tab {
-    padding: 5px 11px; border: 1px solid transparent; border-bottom: none;
-    border-radius: 4px 4px 0 0; background: transparent; color: #273b4f;
-    font-size: 11.5px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  .w-links a {
+    color: #364759; text-decoration: none; cursor: pointer; padding: 2px 4px; border-radius: 2px;
   }
-  .r-tab.active {
-    background: var(--nx-ribbon); border-color: var(--nx-border);
-    color: var(--nx-dark); font-weight: 700; position: relative; top: 1px; padding-bottom: 6px;
+  .w-links a:hover { background: #dce8f5; color: #005b99; }
+  .w-center { flex: 1; z-index: 2; padding-top: 18px; min-width: 0; }
+  .w-center h1 { font-size: 22px; font-weight: 700; color: #1c2836; margin-bottom: 6px; }
+  .w-center p { font-size: 12px; color: #4c5b6b; line-height: 1.45; margin-bottom: 16px; max-width: 440px; }
+  .w-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .w-btn {
+    padding: 8px 14px; border-radius: 3px; border: 1px solid #96a8ba;
+    background: #fff; color: #1c2f42; font-size: 12px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
   }
-  .mode-badge {
-    margin-left: auto; margin-bottom: 3px; padding: 2px 8px; border-radius: 10px;
-    font-size: 10.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
-  }
-  .mode-3d { background: #cfe5f7; color: #00477a; border: 1px solid #8ebfe3; }
-  .mode-2d { background: #d2f0da; color: #17612a; border: 1px solid #82cc95; }
+  .w-btn:hover { background: #e3eef9; border-color: #5b8ec0; }
+  .w-btn.primary { background: linear-gradient(180deg,#5cb154,#3e8f37); color: #fff; border-color: #2f7029; }
 
-  /* Ribbon Bar */
-  .ribbon-bar {
-    height: 70px; background: linear-gradient(180deg, #f6f9fc 0%, #e4ecf4 100%);
-    border-bottom: 1px solid #a8b7c7; display: flex; align-items: stretch;
-    padding: 3px 6px; gap: 4px; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  /* Right History Panel (exact match to user's NX 10 monitor photo!) */
+  .welcome-history {
+    width: 270px; background: #f8f9fb; border-left: 1px solid #c6ccd4;
+    display: flex; flex-direction: column; flex-shrink: 0; z-index: 3;
   }
-  .ribbon-bar::-webkit-scrollbar { display: none; }
-  .r-grp {
-    display: flex; flex-direction: column; justify-content: space-between;
-    border-right: 1px solid #c2cedb; padding-right: 6px; margin-right: 2px; flex-shrink: 0;
+  .hist-head {
+    height: 28px; background: #e6eaef; border-bottom: 1px solid #c6ccd4;
+    padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
+    font-weight: 600; font-size: 11.5px; color: #2b3540;
   }
-  .r-grp:last-child { border-right: none; }
-  .r-btns { display: flex; gap: 2px; align-items: center; flex: 1; }
-  .r-lbl { text-align: center; font-size: 9.5px; color: var(--nx-muted); white-space: nowrap; }
-  .r-btn {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-width: 50px; height: 48px; padding: 3px 5px; border-radius: 3px;
-    border: 1px solid transparent; background: transparent; cursor: pointer;
-    color: var(--nx-text); font-size: 10px; line-height: 1.1; gap: 2px; white-space: nowrap;
+  .hist-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .hist-grp { font-size: 10.5px; color: #5b6673; font-weight: 600; border-bottom: 1px solid #e1e5eb; padding-bottom: 3px; margin-bottom: 6px; }
+  .hist-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px;
+    background: #fff; border: 1px solid #d5dbe3; border-radius: 3px;
+    cursor: pointer; transition: all 0.12s; margin-bottom: 6px;
   }
-  .r-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
-  .r-btn:hover { background: #dbe9f6; border-color: #9bbcd9; }
-  .r-btn.active { background: #c1daf2; border-color: #4f88bf; font-weight: 600; }
-  .r-btn.go-green { background: linear-gradient(180deg,#34a04c,#207834); color: #fff; border-color: #195e28; font-weight: 600; }
-  .r-btn.go-blue { background: linear-gradient(180deg,#1f7bc0,#005b99); color: #fff; border-color: #00416e; font-weight: 600; }
+  .hist-item:hover { background: #fff8db; border-color: #d6b656; }
+  .hist-thumb {
+    width: 48px; height: 40px; background: #eef3f8; border: 1px solid #c3ced9;
+    border-radius: 2px; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #005b99; flex-shrink: 0;
+  }
+  .hist-meta { min-width: 0; }
+  .hist-name { font-size: 11.5px; font-weight: 600; color: #1b2836; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-sub { font-size: 10px; color: #647282; }
 
-  /* Workspace */
+  /* ==================== 3D MODELING WORKSPACE ==================== */
   .workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+  .workspace.hidden { display: none; }
   .res-bar {
-    width: 34px; background: #dce4ee; border-right: 1px solid #b2c0cf;
-    display: flex; flex-direction: column; align-items: center; padding-top: 6px;
-    gap: 6px; flex-shrink: 0; z-index: 12;
+    width: 32px; background: #e1e5eb; border-right: 1px solid #bfc6cf;
+    display: flex; flex-direction: column; align-items: center; padding-top: 6px; gap: 6px; flex-shrink: 0;
   }
-  .res-btn {
-    width: 26px; height: 26px; border-radius: 3px; border: 1px solid transparent;
-    background: transparent; cursor: pointer; display: flex; align-items: center;
-    justify-content: center; color: #264059;
+  .res-b {
+    width: 24px; height: 24px; border: 1px solid transparent; background: transparent;
+    border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #2b3b4c;
   }
-  .res-btn.active { background: #fff; border-color: #6592bd; color: var(--nx-blue); }
+  .res-b.active { background: #fff; border-color: #7ea3c7; color: #005b99; }
 
-  /* Part Navigator */
   .navigator {
-    width: 242px; background: #f5f8fb; border-right: 1px solid #aebcc9;
+    width: 230px; background: #f6f8fa; border-right: 1px solid #bfc6cf;
     display: flex; flex-direction: column; flex-shrink: 0; min-height: 0; z-index: 15;
   }
   .navigator.hidden { display: none; }
-  .nav-head {
-    height: 26px; background: linear-gradient(180deg,#e4ecf4,#cedae7);
-    border-bottom: 1px solid #b2c0cf; padding: 0 8px;
-    display: flex; align-items: center; justify-content: space-between;
-    font-weight: 700; font-size: 11px; color: var(--nx-dark);
+  .nav-h {
+    height: 24px; background: #e5e9ef; border-bottom: 1px solid #c3cad3;
+    padding: 0 8px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 11px;
   }
-  .nav-tree { flex: 1; overflow-y: auto; padding: 5px; }
-  .t-node {
-    display: flex; align-items: center; gap: 4px; padding: 4px 5px;
-    border-radius: 3px; cursor: pointer; font-size: 11px; border: 1px solid transparent;
-    margin-bottom: 2px;
-  }
-  .t-node:hover { background: #e6f0fa; }
-  .t-node.sel { background: #cde2f7; border-color: #77a5d4; font-weight: 600; }
-  .t-badge { font-size: 9px; padding: 1px 4px; border-radius: 2px; background: #dfe7f0; color: #2f4d6a; font-weight: 700; }
-  .t-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .t-act { background: none; border: none; cursor: pointer; font-size: 11px; padding: 0 3px; color: #364e66; }
+  .nav-t { flex: 1; overflow-y: auto; padding: 5px; }
+  .tn { display: flex; align-items: center; gap: 5px; padding: 4px 5px; border-radius: 2px; font-size: 11px; cursor: pointer; }
+  .tn:hover { background: #e4eef8; }
+  .tb { font-size: 9px; padding: 1px 4px; background: #dde5ef; color: #284664; border-radius: 2px; font-weight: 700; }
+  .nav-box { border-top: 1px solid #c8cfd8; padding: 7px; background: #edf1f6; font-size: 10.5px; }
+  .cr { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+  .cr input[type="range"] { flex: 1; accent-color: #006699; }
 
-  .nav-box {
-    border-top: 1px solid #c3ceda; padding: 7px 8px; background: #edf2f8; font-size: 11px;
-  }
-  .nav-box h4 { font-size: 10.5px; color: var(--nx-dark); margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
-  .c-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 4px; }
-  .c-row label { color: var(--nx-muted); font-size: 10.5px; white-space: nowrap; }
-  .c-row input[type="range"] { flex: 1; accent-color: var(--nx-blue); }
-  .c-val { min-width: 32px; text-align: right; font-size: 10px; font-variant-numeric: tabular-nums; }
-  .plane-btns { display: flex; gap: 3px; margin-top: 3px; }
-  .mini-btn {
-    flex: 1; padding: 3px 4px; font-size: 10px; border: 1px solid #9ab0c7;
-    background: #fff; border-radius: 2px; cursor: pointer; color: var(--nx-text); font-weight: 600;
-  }
-  .mini-btn.active { background: var(--nx-blue); color: #fff; border-color: #004170; }
-
-  /* Viewport */
   .vp {
     flex: 1; position: relative; overflow: hidden; min-width: 0;
-    background: linear-gradient(180deg, #9cb8d4 0%, #dce6f0 54%, #f4f7fa 100%);
+    background: linear-gradient(180deg, #9cb9d6 0%, #dce6f0 55%, #f4f7fa 100%);
   }
   #threeCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
-  #sketchCanvas {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    display: none; cursor: crosshair; touch-action: none;
-  }
+  #sketchCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; cursor: crosshair; touch-action: none; }
   .vp.sketch #sketchCanvas { display: block; }
   .vp.sketch #threeCanvas { opacity: 0.1; pointer-events: none; }
 
-  .vp-views {
-    position: absolute; top: 8px; right: 8px; display: flex; flex-wrap: wrap;
-    gap: 3px; max-width: 240px; justify-content: flex-end; z-index: 6;
-  }
-  .v-chip {
-    background: rgba(255,255,255,0.88); border: 1px solid #94abc2;
-    border-radius: 3px; padding: 3px 7px; font-size: 10.5px; font-weight: 600;
-    color: #193550; cursor: pointer;
-  }
-  .v-chip:hover { background: #dbeaf8; }
-
-  .vp-cue {
-    position: absolute; bottom: 8px; left: 8px; z-index: 6;
-    background: rgba(255,255,255,0.88); border: 1px solid #9ab0c7;
-    border-radius: 3px; padding: 3px 8px; font-size: 10.5px; color: #193550;
-    max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    pointer-events: none;
+  .vviews { position: absolute; top: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 3px; z-index: 6; max-width: 220px; justify-content: flex-end; }
+  .vc {
+    background: rgba(255,255,255,0.9); border: 1px solid #96abbf; border-radius: 2px;
+    padding: 3px 7px; font-size: 10.5px; font-weight: 600; color: #1b344d; cursor: pointer;
   }
 
   /* Dialog */
   .dlg {
-    position: absolute; top: 42px; right: 8px; width: 248px;
-    background: #f2f5f9; border: 1px solid #6683a0; border-radius: 4px;
-    box-shadow: 0 8px 24px rgba(10,30,55,0.25); z-index: 25; display: none; overflow: hidden;
+    position: absolute; top: 40px; right: 10px; width: 242px;
+    background: #f2f4f7; border: 1px solid #7f8c9b; box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+    z-index: 30; display: none; border-radius: 3px; overflow: hidden;
   }
   .dlg.open { display: block; }
-  .dlg-h {
-    background: linear-gradient(180deg,#256396,#144269); color: #fff;
-    padding: 6px 10px; font-weight: 600; display: flex; justify-content: space-between; align-items: center;
-  }
-  .dlg-h button { background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; }
-  .dlg-b { padding: 9px; display: flex; flex-direction: column; gap: 7px; max-height: 55vh; overflow-y: auto; }
-  .dlg-card { background: #fff; border: 1px solid #ccd6e2; border-radius: 3px; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
-  .dlg-card-t { font-size: 10px; font-weight: 700; color: var(--nx-dark); text-transform: uppercase; }
-  .dlg-f { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .dlg-f label { font-size: 11px; color: #2b3f54; }
-  .dlg-f input, .dlg-f select { width: 104px; padding: 3px 5px; border: 1px solid #9ab0c7; border-radius: 2px; font-size: 11.5px; user-select: text; }
-  .dlg-ft { display: flex; justify-content: flex-end; gap: 6px; padding: 6px 10px; background: #e1e8f0; border-top: 1px solid #c0ccd8; }
-  .d-btn { padding: 4px 12px; border-radius: 3px; border: 1px solid #8ea3b8; background: #fff; font-size: 11px; cursor: pointer; }
-  .d-btn.ok { background: var(--nx-blue); color: #fff; border-color: #00416e; font-weight: 600; }
+  .dlg-h { background: linear-gradient(180deg,#5b6d80,#405061); color: #fff; padding: 5px 9px; font-weight: 600; display: flex; justify-content: space-between; }
+  .dlg-h button { background: none; border: none; color: #fff; font-size: 15px; cursor: pointer; }
+  .dlg-b { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .df { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; }
+  .df input { width: 100px; padding: 3px 5px; border: 1px solid #9aa6b4; border-radius: 2px; user-select: text; }
+  .dlg-f { padding: 6px 8px; background: #e1e5eb; display: flex; justify-content: flex-end; gap: 6px; }
+  .dbtn { padding: 3px 12px; border: 1px solid #8f9ba8; background: #fff; border-radius: 2px; font-size: 11px; cursor: pointer; }
+  .dbtn.ok { background: #006699; color: #fff; border-color: #004b70; font-weight: 600; }
 
   .toast {
-    position: absolute; bottom: 38px; left: 50%; transform: translateX(-50%);
-    background: rgba(16,42,67,0.93); color: #fff; padding: 6px 14px;
-    border-radius: 4px; font-size: 11.5px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,42,64,0.92); color: #fff; padding: 6px 14px;
+    border-radius: 3px; font-size: 11.5px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.2s;
     max-width: 92%; text-align: center;
   }
   .toast.show { opacity: 1; }
 
-  /* Status Bar */
-  .status-bar {
-    height: 22px; background: #dce4ee; border-top: 1px solid #a8b7c7;
+  /* Cue / Status Bar */
+  .statusbar {
+    height: 22px; background: #dfe3e8; border-top: 1px solid #b5bdc8;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 8px; font-size: 10.5px; color: #24394e; flex-shrink: 0; gap: 8px;
+    padding: 0 8px; font-size: 10.5px; color: #2b3540; flex-shrink: 0;
   }
-  .s-dot { width: 7px; height: 7px; border-radius: 50%; background: #248a3d; display: inline-block; margin-right: 4px; }
   #fileInput { display: none; }
 
-  @media (max-width: 740px) {
-    .navigator { position: absolute; left: 34px; top: 0; bottom: 0; box-shadow: 4px 0 14px rgba(0,0,0,0.2); }
-    .tb-title { font-size: 11px; }
-    .vp-views { max-width: 150px; }
-    .status-bar .hide-m { display: none; }
+  @media (max-width: 720px) {
+    .welcome-screen { flex-direction: column; }
+    .w-links { display: none; }
+    .welcome-history { width: 100%; height: 220px; border-left: none; border-top: 1px solid #c6ccd4; }
+    .nx-watermark .big-nx { font-size: 100px; }
+    .navigator { position: absolute; left: 32px; top: 0; bottom: 0; box-shadow: 4px 0 12px rgba(0,0,0,0.18); }
+    .cmd-find { display: none; }
   }
 </style>
 </head>
@@ -253,938 +281,466 @@
 
 <input type="file" id="fileInput" accept=".pdf,.dxf,image/png,image/jpeg,image/webp">
 
-<!-- Title Bar with Classic NX Menu Dropdown -->
-<div class="title-bar">
-  <div class="tb-left">
-    <span class="nx-logo">NX 10</span>
-    <div class="menu-wrap">
-      <button class="menu-btn" id="btnMenu">≡ Menu ▾</button>
-      <div class="menu-dd" id="menuDd">
-        <button data-act="import-file">Import 2D PDF / DXF / Img</button>
-        <div class="sep"></div>
-        <button data-act="load-bush">Part: Shear Head Bush</button>
-        <button data-act="load-lever">Part: Cut Off Holder Lever</button>
-        <button data-act="load-flange">Part: Sample Flange</button>
-        <div class="sep"></div>
-        <button data-act="auto-trace">Auto-Extrude PDF</button>
-        <button data-act="measure">Measure / Volume Analysis</button>
-        <div class="sep"></div>
-        <button data-act="export-stl">Export STL (for NX 10)</button>
-        <button data-act="export-obj">Export OBJ</button>
-      </div>
-    </div>
-    <span class="tb-title" id="docLabel">Cut Off Holder Lever</span>
+<!-- Classic NX 10 Titlebar -->
+<div class="titlebar">
+  <div class="tb-l">
+    <span class="nx-mark">N<span>X</span></span>
+    <span class="tb-win" id="winTitle">NX 10 - [No Part]</span>
   </div>
-  <div class="tb-right">
-    <button class="tb-btn" id="btnQuickImport">Import PDF/DXF</button>
-    <button class="tb-btn accent" id="btnQuickStl">STL</button>
+  <div class="tb-r">
+    <input class="cmd-find" id="cmdFind" placeholder="Find a Command">
+    <span class="siemens-txt">SIEMENS</span>
   </div>
 </div>
 
-<!-- Ribbon Tabs -->
-<div class="ribbon-tabs">
-  <button class="r-tab active" data-tab="home">Home</button>
-  <button class="r-tab" data-tab="curve">Curve</button>
-  <button class="r-tab" data-tab="feature">Feature</button>
-  <button class="r-tab" data-tab="sync">Synchronous</button>
-  <button class="r-tab" data-tab="view">View</button>
-  <span class="mode-badge mode-3d" id="modeBadge">3D Modeling</span>
+<!-- Ribbon Tabs (Green File + Standard NX 10 Tabs) -->
+<div class="rtabs">
+  <button class="file-tab" id="btnFileTab">File</button>
+  <button class="rtab active" data-tab="home">Home</button>
+  <button class="rtab" data-tab="curve">Curve</button>
+  <button class="rtab" data-tab="feature">Feature</button>
+  <button class="rtab" data-tab="tools">Tools</button>
 </div>
 
 <!-- Ribbon Bar -->
-<div class="ribbon-bar" id="ribbonBar"></div>
+<div class="rbar" id="rbar"></div>
 
-<!-- Main Workspace -->
-<div class="workspace">
-  <div class="res-bar">
-    <button class="res-btn" id="btnNav" title="Part Navigator">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h11M4 18h14"/></svg>
-    </button>
-    <button class="res-btn" id="btnQuickSketch" title="Sketch Task">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/></svg>
-    </button>
-    <button class="res-btn" id="btnFit" title="Fit View">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-    </button>
-    <button class="res-btn" id="btnMeasureIcon" title="Measure">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17L17 3l4 4L7 21H3v-4z"/><path d="M12 8l2 2M9 11l2 2M6 14l2 2"/></svg>
-    </button>
+<!-- Classic Menu Sub-Strip -->
+<div class="menubar">
+  <button class="menu-btn" id="btnMenu">≡ Menu ▾</button>
+  <div class="menu-dd" id="menuDd">
+    <button data-act="go-welcome">Welcome Screen (History)</button>
+    <button data-act="import-file">Import 2D PDF / AutoCAD DXF</button>
+    <div class="sep"></div>
+    <button data-act="open-lever">Open: _cut off holder lever.prt</button>
+    <button data-act="open-bush">Open: _shear head coniun bush.prt</button>
+    <button data-act="open-flange">Open: sample_flange.prt</button>
+    <div class="sep"></div>
+    <button data-act="auto-trace">Auto-Extrude 2D PDF</button>
+    <button data-act="export-stl">Export → STL (for PC NX 10)</button>
+    <button data-act="export-obj">Export → OBJ</button>
   </div>
+  <div class="touch-pill">
+    <span id="cueMode">Touch Mode: Ready</span>
+  </div>
+</div>
 
-  <!-- Part Navigator -->
-  <div class="navigator" id="navigator">
-    <div class="nav-head">
-      <span>Part Navigator</span>
-      <span id="navCount" style="font-size:10px;font-weight:500;">0 items</span>
+<!-- ==================== WELCOME TO NX! SCREEN ==================== -->
+<div class="welcome-screen" id="welcomeScreen">
+  <div class="welcome-left">
+    <div class="nx-watermark">
+      <div class="big-nx">NX</div>
+      <div class="big-si">SIEMENS</div>
     </div>
-    <div class="nav-tree" id="navTree"></div>
-    <div class="nav-box">
-      <h4>
-        <span>2D PDF / DXF Underlay</span>
-        <label style="display:flex;align-items:center;gap:3px;font-weight:500;cursor:pointer;">
-          <input type="checkbox" id="chkUnderlay" checked style="accent-color:#005b99;"> Show
-        </label>
-      </h4>
-      <div class="c-row"><label>Opacity</label><input type="range" id="rngOpacity" min="0" max="100" value="70"><span class="c-val" id="vOp">70%</span></div>
-      <div class="c-row"><label>Scale</label><input type="range" id="rngScale" min="30" max="250" value="100"><span class="c-val" id="vSc">100%</span></div>
-      <div style="font-size:10px;color:#4f6275;margin-top:3px;">Assign 2D View Plane:</div>
-      <div class="plane-btns">
-        <button class="mini-btn active" data-plane="top">Top (XZ)</button>
-        <button class="mini-btn" data-plane="front">Front (XY)</button>
-        <button class="mini-btn" data-plane="right">Right (YZ)</button>
+    <div class="w-links">
+      <a>Applications</a>
+      <a>Display Modes</a>
+      <a>Ribbon Bar</a>
+      <a>Resource Bar</a>
+      <a>Command Finder</a>
+      <a>Parts</a>
+      <a>Templates</a>
+      <a>Dialog Boxes</a>
+      <a>Selection</a>
+      <a>View Manipulation</a>
+      <a>Shortcuts</a>
+      <a>Help</a>
+    </div>
+    <div class="w-center">
+      <h1>Welcome to NX!</h1>
+      <p>Start a new 3D model, import a <strong>2D PDF / AutoCAD DXF</strong> drawing, or open one of your recent parts from the History panel on the right.</p>
+      <div class="w-actions">
+        <button class="w-btn primary" id="wNew">New Model</button>
+        <button class="w-btn" id="wImport">Import 2D PDF / DXF</button>
+        <button class="w-btn" id="wOpenLever">Open _cut off holder lever</button>
       </div>
-      <button class="d-btn" id="btnAutoExtrude" style="width:100%;margin-top:6px;padding:4px;">Auto-Extrude PDF</button>
+    </div>
+  </div>
+  <div class="welcome-history">
+    <div class="hist-head">
+      <span>History</span>
+      <span style="font-size:10px;color:#5b6673;">Today</span>
+    </div>
+    <div class="hist-list">
+      <div class="hist-grp">Today</div>
+      <div class="hist-item" data-open="lever">
+        <div class="hist-thumb">PRT</div>
+        <div class="hist-meta">
+          <div class="hist-name">_cut off holder lever.prt</div>
+          <div class="hist-sub">114 + 95 mm @ 31° • Open fork</div>
+        </div>
+      </div>
+      <div class="hist-item" data-open="bush">
+        <div class="hist-thumb">PRT</div>
+        <div class="hist-meta">
+          <div class="hist-name">_shear head coniun bush.prt</div>
+          <div class="hist-sub">280 × 81 × 110 • Ø170 H7</div>
+        </div>
+      </div>
+      <div class="hist-grp">Yesterday</div>
+      <div class="hist-item" data-open="flange">
+        <div class="hist-thumb">PRT</div>
+        <div class="hist-meta">
+          <div class="hist-name">sample_flange.prt</div>
+          <div class="hist-sub">Ø90 / Ø32 • 4× Ø10 holes</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3D MODELING WORKSPACE ==================== -->
+<div class="workspace hidden" id="workspace">
+  <div class="res-bar">
+    <button class="res-b" id="btnNav" title="Part Navigator">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h11M4 18h14"/></svg>
+    </button>
+    <button class="res-b" id="btnSkToggle" title="Sketch">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg>
+    </button>
+    <button class="res-b" id="btnHomeBack" title="Welcome Screen">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    </button>
+  </div>
+
+  <div class="navigator" id="navigator">
+    <div class="nav-h"><span>Part Navigator</span><span id="navCnt" style="font-size:10px;color:#556;">0</span></div>
+    <div class="nav-t" id="navT"></div>
+    <div class="nav-box">
+      <div style="font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;">
+        <span>2D PDF Underlay</span>
+        <label><input type="checkbox" id="chkU" checked> Show</label>
+      </div>
+      <div class="cr"><span>Opacity</span><input type="range" id="rOp" min="0" max="100" value="70"><span id="vOp">70%</span></div>
+      <div class="cr"><span>Scale</span><input type="range" id="rSc" min="30" max="250" value="100"><span id="vSc">100%</span></div>
+      <button class="dbtn" id="btnAutoU" style="width:100%;margin-top:4px;">Auto-Extrude PDF</button>
     </div>
   </div>
 
-  <!-- Viewport -->
   <div class="vp" id="vp">
     <canvas id="threeCanvas"></canvas>
     <canvas id="sketchCanvas"></canvas>
-    <div class="vp-views">
-      <button class="v-chip" data-view="iso">Iso</button>
-      <button class="v-chip" data-view="top">Top</button>
-      <button class="v-chip" data-view="front">Front</button>
-      <button class="v-chip" data-view="right">Right</button>
-      <button class="v-chip" data-view="fit">Fit</button>
+    <div class="vviews">
+      <button class="vc" data-v="iso">Iso</button>
+      <button class="vc" data-v="top">Top</button>
+      <button class="vc" data-v="front">Front</button>
+      <button class="vc" data-v="right">Right</button>
+      <button class="vc" data-v="fit">Fit</button>
     </div>
-    <div class="vp-cue" id="cueLine">Drag: Orbit • Pinch/Wheel: Zoom • Menu ▾ to switch parts or import PDF/DXF</div>
-
     <div class="dlg" id="dlg">
       <div class="dlg-h"><span id="dlgT">Feature</span><button id="dlgX">&times;</button></div>
       <div class="dlg-b" id="dlgB"></div>
-      <div class="dlg-ft"><button class="d-btn" id="dlgCancel">Cancel</button><button class="d-btn ok" id="dlgOk">OK</button></div>
+      <div class="dlg-f"><button class="dbtn" id="dlgC">Cancel</button><button class="dbtn ok" id="dlgO">OK</button></div>
     </div>
-    <div class="toast" id="toast"></div>
   </div>
 </div>
 
 <!-- Status Bar -->
-<div class="status-bar">
-  <span><span class="s-dot"></span><span id="stTool">3D Modeling</span></span>
-  <span class="hide-m" id="stCoords">X: 0.0  Y: 0.0 mm</span>
-  <span id="stStats">Units: mm</span>
+<div class="statusbar">
+  <span id="stL">Create a new file or open an existing</span>
+  <span id="stR">Units: mm</span>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
-
 const MM_PER_PX = 0.25;
 const state = {
-  mode: '3d', // '3d' | 'sketch'
-  tab: 'home',
-  tool: 'pan', // 'pan' | 'rect' | 'circle' | 'line' | 'polygon' (default pan in sketch so scrolling never draws accidentally!)
-  snap: true,
-  snapMm: 5,
-  renderStyle: 'shaded_edges',
-  showDatum: true,
-  showUnderlay: true,
-  underlayOpacity: 0.7,
-  underlayScale: 1.0,
-  underlayPlane: 'top',
-  underlayCanvas: null,
-  underlayName: 'None',
-  sketchShapes: [],
-  activePoly: null,
-  dragStart: null,
-  hoverPt: { x: 0, y: 0 },
-  sketchZoom: 1.0,
-  sketchPan: { x: 0, y: 0 },
-  features: [], // custom user-created features OR preset: 'bush' | 'lever' | 'flange'
-  preset: 'lever', // 'lever' | 'bush' | 'custom'
-  selId: null,
-  nextId: 1,
-  dlgCtx: null,
-  scaleMult: 1.0,
-  partColor: '#7ea4c2'
+  screen: 'welcome', // 'welcome' | 'workspace'
+  mode: '3d', tab: 'home', tool: 'pan',
+  preset: 'lever', style: 'shaded_edges',
+  underlayCanvas: null, showU: true, uOp: 0.7, uSc: 1.0,
+  shapes: [], activePoly: null, dragStart: null, hoverPt: {x:0,y:0},
+  sZoom: 1, sPan: {x:0,y:0},
+  features: [], nextId: 1, dlgType: null
 };
 
 const IC = {
-  pdf: `<svg viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-  sketch: `<svg viewBox="0 0 24 24" fill="none" stroke="#1b6b2f" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1" fill="#e6f5ea"/><path d="M7 16l4-8 4 5 2-3"/></svg>`,
-  ok: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3"><polyline points="20 6 9 17 4 12"/></svg>`,
-  ext: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.7"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5" fill="#cfe4f7"/><polyline points="4 7.5 12 12 20 7.5"/><line x1="12" y1="12" x2="12" y2="21"/></svg>`,
-  rev: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.7"><ellipse cx="12" cy="7" rx="7" ry="3" fill="#cfe4f7"/><path d="M5 7v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/></svg>`,
-  hole: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2" fill="#e2edf7"/><circle cx="12" cy="12" r="4" fill="#fff" stroke="#c0392b"/></svg>`,
-  fil: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="2"><path d="M5 19V11a6 6 0 0 1 6-6h8"/></svg>`,
-  chm: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="2"><path d="M5 19V11l6-6h8"/></svg>`,
-  pat: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" fill="#cfe4f7"/><rect x="14" y="3" width="7" height="7" fill="#cfe4f7"/><rect x="3" y="14" width="7" height="7" fill="#cfe4f7"/><rect x="14" y="14" width="7" height="7" fill="#cfe4f7"/></svg>`,
-  rect: `<svg viewBox="0 0 24 24" fill="none" stroke="#1b6b2f" stroke-width="1.9"><rect x="4" y="5" width="16" height="14" fill="#e6f5ea"/></svg>`,
-  circ: `<svg viewBox="0 0 24 24" fill="none" stroke="#1b6b2f" stroke-width="1.9"><circle cx="12" cy="12" r="8" fill="#e6f5ea"/></svg>`,
-  line: `<svg viewBox="0 0 24 24" fill="none" stroke="#1b6b2f" stroke-width="2"><line x1="4" y1="19" x2="20" y2="5"/><circle cx="4" cy="19" r="2" fill="#1b6b2f"/><circle cx="20" cy="5" r="2" fill="#1b6b2f"/></svg>`,
-  poly: `<svg viewBox="0 0 24 24" fill="none" stroke="#1b6b2f" stroke-width="1.8"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8" fill="#e6f5ea"/></svg>`,
-  pan: `<svg viewBox="0 0 24 24" fill="none" stroke="#2c4a66" stroke-width="1.8"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3l3 3M12 22l-3-3m3 3l3-3M2 12l3-3m-3 3l3 3M22 12l-3-3m3 3l-3 3"/></svg>`,
+  newp: `<svg viewBox="0 0 24 24" fill="none" stroke="#2f5270" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  open: `<svg viewBox="0 0 24 24" fill="none" stroke="#c88d1f" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#fce8a6"/></svg>`,
+  pdf: `<svg viewBox="0 0 24 24" fill="none" stroke="#b03a2e" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  sk: `<svg viewBox="0 0 24 24" fill="none" stroke="#2d7a36" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" fill="#e6f5ea"/><path d="M7 16l4-8 4 5 2-3"/></svg>`,
+  ext: `<svg viewBox="0 0 24 24" fill="none" stroke="#006699" stroke-width="1.7"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5" fill="#cfe4f7"/></svg>`,
+  rev: `<svg viewBox="0 0 24 24" fill="none" stroke="#006699" stroke-width="1.7"><ellipse cx="12" cy="7" rx="7" ry="3" fill="#cfe4f7"/><path d="M5 7v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/></svg>`,
+  hole: `<svg viewBox="0 0 24 24" fill="none" stroke="#006699" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2" fill="#e2edf7"/><circle cx="12" cy="12" r="4" fill="#fff" stroke="#b03a2e"/></svg>`,
+  stl: `<svg viewBox="0 0 24 24" fill="none" stroke="#006699" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg>`,
+  help: `<svg viewBox="0 0 24 24" fill="none" stroke="#5b7a3d" stroke-width="1.8"><circle cx="12" cy="12" r="9" fill="#e9f2df"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5M12 16h.01"/></svg>`,
   auto: `<svg viewBox="0 0 24 24" fill="none" stroke="#7d3c98" stroke-width="1.8"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8z" fill="#efe3f7"/></svg>`,
-  clr: `<svg viewBox="0 0 24 24" fill="none" stroke="#b03a2e" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>`,
-  undo: `<svg viewBox="0 0 24 24" fill="none" stroke="#3b536b" stroke-width="1.9"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>`,
-  exp: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg>`,
-  meas: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.8"><path d="M3 17L17 3l4 4L7 21H3v-4z"/></svg>`,
-  sync: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.8"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`,
-  part: `<svg viewBox="0 0 24 24" fill="none" stroke="#005b99" stroke-width="1.7"><circle cx="12" cy="12" r="8" fill="#dcebf7"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>`
+  rect: `<svg viewBox="0 0 24 24" fill="none" stroke="#2d7a36" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" fill="#e6f5ea"/></svg>`,
+  circ: `<svg viewBox="0 0 24 24" fill="none" stroke="#2d7a36" stroke-width="1.8"><circle cx="12" cy="12" r="8" fill="#e6f5ea"/></svg>`,
+  line: `<svg viewBox="0 0 24 24" fill="none" stroke="#2d7a36" stroke-width="2"><line x1="4" y1="19" x2="20" y2="5"/></svg>`,
+  pan: `<svg viewBox="0 0 24 24" fill="none" stroke="#2d4359" stroke-width="1.8"><path d="M12 2v20M2 12h20"/></svg>`,
+  clr: `<svg viewBox="0 0 24 24" fill="none" stroke="#b03a2e" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>`
 };
 
-let toastT = null;
-function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2800);
-}
+let tt=null;
+function toast(m){ const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('show'),2700); }
 
-// ==================== Ribbon Renderer ====================
-function renderRibbon() {
-  const b = (ic, lbl, act, cls = '', active = false) =>
-    `<button class="r-btn ${cls} ${active ? 'active' : ''}" data-act="${act}">${IC[ic]||''}<span>${lbl}</span></button>`;
-  let html = '';
-  if (state.tab === 'home') {
-    html = `
-      <div class="r-grp"><div class="r-btns">
-        ${b('pdf','PDF/DXF','import-file')}
-        ${b('auto','Auto-3D','auto-trace')}
-      </div><div class="r-lbl">2D Import</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${state.mode==='sketch' ? b('ok','Finish','finish-sketch','go-green') : b('sketch','Sketch','enter-sketch','go-blue')}
-        ${b('ext','Extrude','feat-extrude')}
-        ${b('rev','Revolve','feat-revolve')}
-        ${b('hole','Hole','feat-hole')}
-        ${b('fil','Blend','feat-fillet')}
-        ${b('chm','Chamfer','feat-chamfer')}
-      </div><div class="r-lbl">NX Modeling</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${b('part','Lever','load-lever','',state.preset==='lever')}
-        ${b('part','Bush','load-bush','',state.preset==='bush')}
-        ${b('part','Flange','load-flange','',state.preset==='flange')}
-      </div><div class="r-lbl">Built-in Parts</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${b('meas','Measure','measure')}
-        ${b('exp','STL','export-stl')}
-      </div><div class="r-lbl">Output</div></div>
-    `;
-  } else if (state.tab === 'curve') {
-    html = `
-      <div class="r-grp"><div class="r-btns">
-        ${state.mode==='sketch' ? b('ok','Finish','finish-sketch','go-green') : b('sketch','Sketch','enter-sketch','go-blue')}
-        ${b('pan','Pan/Move','tool-pan','',state.mode==='sketch'&&state.tool==='pan')}
-      </div><div class="r-lbl">Task</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${b('line','Profile','tool-line','',state.mode==='sketch'&&state.tool==='line')}
-        ${b('rect','Rect','tool-rect','',state.mode==='sketch'&&state.tool==='rect')}
-        ${b('circ','Circle','tool-circle','',state.mode==='sketch'&&state.tool==='circle')}
-        ${b('poly','Polygon','tool-polygon','',state.mode==='sketch'&&state.tool==='polygon')}
-      </div><div class="r-lbl">2D Curves</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${b('undo','Undo','undo-shape')}
-        ${b('clr','Clear All','clear-sketch')}
-        ${b('auto','Auto-3D','auto-trace')}
-      </div><div class="r-lbl">Edit</div></div>
-    `;
-  } else if (state.tab === 'feature') {
-    html = `
-      <div class="r-grp"><div class="r-btns">
-        ${b('ext','Extrude','feat-extrude')}
-        ${b('rev','Revolve','feat-revolve')}
-        ${b('hole','Hole','feat-hole')}
-      </div><div class="r-lbl">Solid</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${b('fil','Edge Blend','feat-fillet')}
-        ${b('chm','Chamfer','feat-chamfer')}
-        ${b('pat','Pattern','feat-pattern')}
-      </div><div class="r-lbl">Detail / Copy</div></div>
-    `;
-  } else if (state.tab === 'sync') {
-    html = `
-      <div class="r-grp"><div class="r-btns">
-        ${b('sync','Scale Body','sync-scale')}
-        ${b('part','Material','sync-color')}
-        ${b('meas','Volume','measure')}
-      </div><div class="r-lbl">Synchronous &amp; Analysis</div></div>
-    `;
-  } else if (state.tab === 'view') {
-    html = `
-      <div class="r-grp"><div class="r-btns">
-        ${b('ext','Shaded+E','style-shaded_edges','',state.renderStyle==='shaded_edges')}
-        ${b('ext','Shaded','style-shaded','',state.renderStyle==='shaded')}
-        ${b('line','Wire','style-wireframe','',state.renderStyle==='wireframe')}
-        ${b('rev','Glass','style-translucent','',state.renderStyle==='translucent')}
-      </div><div class="r-lbl">Render</div></div>
-      <div class="r-grp"><div class="r-btns">
-        ${b('exp','Export STL','export-stl','go-blue')}
-        ${b('exp','Export OBJ','export-obj')}
-      </div><div class="r-lbl">Export</div></div>
-    `;
+function renderRibbon(){
+  const b=(ic,lbl,act,cls='',active=false)=>`<button class="rb ${cls} ${active?'active':''}" data-act="${act}">${IC[ic]||''}<span>${lbl}</span></button>`;
+  let h='';
+  if(state.tab==='home'){
+    h=`<div class="rgrp"><div class="rbtns">${b('newp','New','new-model')}${b('open','Open','go-welcome')}${b('pdf','PDF/DXF','import-file')}</div><div class="rlbl">Standard</div></div>
+       <div class="rgrp"><div class="rbtns">${b('auto','Auto-3D','auto-trace')}${state.mode==='sketch'?b('sk','Finish','finish-sketch','green'):b('sk','Sketch','enter-sketch')}${b('ext','Extrude','dlg-extrude')}${b('rev','Revolve','dlg-revolve')}${b('hole','Hole','dlg-hole')}</div><div class="rlbl">Modeling</div></div>
+       <div class="rgrp"><div class="rbtns">${b('stl','STL','export-stl')}${b('help','Help','show-help')}</div><div class="rlbl">Output</div></div>`;
+  } else if(state.tab==='curve'){
+    h=`<div class="rgrp"><div class="rbtns">${state.mode==='sketch'?b('sk','Finish','finish-sketch','green'):b('sk','Sketch','enter-sketch')}${b('pan','Pan','tool-pan','',state.tool==='pan')}${b('rect','Rect','tool-rect','',state.tool==='rect')}${b('circ','Circle','tool-circle','',state.tool==='circle')}${b('line','Line','tool-line','',state.tool==='line')}</div><div class="rlbl">2D Curves</div></div>
+       <div class="rgrp"><div class="rbtns">${b('clr','Clear','clear-sketch')}${b('auto','Auto-3D','auto-trace')}</div><div class="rlbl">Edit</div></div>`;
+  } else if(state.tab==='feature'){
+    h=`<div class="rgrp"><div class="rbtns">${b('ext','Extrude','dlg-extrude')}${b('rev','Revolve','dlg-revolve')}${b('hole','Hole','dlg-hole')}</div><div class="rlbl">Solid Features</div></div>`;
+  } else {
+    h=`<div class="rgrp"><div class="rbtns">${b('ext','Shaded+E','st-shaded_edges','',state.style==='shaded_edges')}${b('ext','Shaded','st-shaded','',state.style==='shaded')}${b('line','Wire','st-wireframe','',state.style==='wireframe')}${b('rev','Glass','st-translucent','',state.style==='translucent')}</div><div class="rlbl">Display Modes</div></div>
+       <div class="rgrp"><div class="rbtns">${b('stl','Export STL','export-stl')}${b('stl','Export OBJ','export-obj')}</div><div class="rlbl">Export</div></div>`;
   }
-  const bar = document.getElementById('ribbonBar');
-  bar.innerHTML = html;
-  bar.querySelectorAll('[data-act]').forEach(el => el.addEventListener('click', () => handleAct(el.dataset.act)));
-
-  const badge = document.getElementById('modeBadge');
-  badge.className = state.mode === 'sketch' ? 'mode-badge mode-2d' : 'mode-badge mode-3d';
-  badge.textContent = state.mode === 'sketch' ? 'Sketch Task' : '3D Modeling';
+  const bar=document.getElementById('rbar'); bar.innerHTML=h;
+  bar.querySelectorAll('[data-act]').forEach(el=>el.addEventListener('click',()=>act(el.dataset.act)));
 }
 
-// ==================== Three.js 3D Engine ====================
+function showScreen(scr){
+  state.screen = scr;
+  document.getElementById('welcomeScreen').classList.toggle('hidden', scr!=='welcome');
+  document.getElementById('workspace').classList.toggle('hidden', scr!=='workspace');
+  if(scr==='welcome'){
+    document.getElementById('winTitle').textContent='NX 10 - [No Part]';
+    document.getElementById('stL').textContent='Create a new file or open an existing';
+  } else {
+    setTimeout(()=>{resizeThree();resizeSketch();drawSketch();},40);
+  }
+}
+
+// ==================== Three.js Engine ====================
 const tCanvas = document.getElementById('threeCanvas');
-const renderer = new THREE.WebGLRenderer({ canvas: tCanvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({ canvas:tCanvas, antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38, 1.6, 1, 3500);
+const camera = new THREE.PerspectiveCamera(38,1.6,1,3500);
+scene.add(new THREE.HemisphereLight(0xf6faff,0x5d7389,0.95));
+const kl=new THREE.DirectionalLight(0xffffff,0.95); kl.position.set(220,320,260); scene.add(kl);
+const rl=new THREE.DirectionalLight(0xbedcf6,0.55); rl.position.set(-240,140,-220); scene.add(rl);
+const gridGrp=new THREE.Group(); gridGrp.add(new THREE.GridHelper(380,19,0x6f8ca8,0xa8bcd0)); gridGrp.add(new THREE.AxesHelper(80)); scene.add(gridGrp);
+const modelGrp=new THREE.Group(); scene.add(modelGrp);
+const uGrp=new THREE.Group(); scene.add(uGrp);
 
-scene.add(new THREE.HemisphereLight(0xf6faff, 0x5d7389, 0.95));
-const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(220, 320, 260); scene.add(key);
-const rim = new THREE.DirectionalLight(0xbedcf6, 0.55); rim.position.set(-240, 140, -220); scene.add(rim);
+function clr(g){ while(g.children.length){ const o=g.children.pop(); if(o.geometry)o.geometry.dispose(); if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } }
+function mat(c){ return new THREE.MeshStandardMaterial({ color:new THREE.Color(c||'#7ea4c2'), metalness:0.46, roughness:0.32, wireframe:state.style==='wireframe', transparent:state.style==='translucent', opacity:state.style==='translucent'?0.52:1, side:THREE.DoubleSide }); }
+function edge(m){ if(state.style==='shaded_edges') m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,25), new THREE.LineBasicMaterial({color:0x16293d,transparent:true,opacity:0.72}))); }
+function ep(sh,h,yb,col){ const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false,curveSegments:44}); g.rotateX(-Math.PI/2); const m=new THREE.Mesh(g,mat(col)); m.position.y=yb; edge(m); modelGrp.add(m); }
+function ef(sh,d,zc,col){ const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:32}); const m=new THREE.Mesh(g,mat(col)); m.position.z=zc-d/2; edge(m); modelGrp.add(m); }
 
-const datumGrp = new THREE.Group();
-const grid = new THREE.GridHelper(380, 19, 0x6f8ca8, 0xa8bcd0);
-grid.position.y = -0.3; datumGrp.add(grid);
-datumGrp.add(new THREE.AxesHelper(80));
-scene.add(datumGrp);
-
-const modelGrp = new THREE.Group(); scene.add(modelGrp);
-const underlayGrp = new THREE.Group(); scene.add(underlayGrp);
-
-function clearGrp(g) {
-  while (g.children.length) {
-    const o = g.children.pop();
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
-  }
-}
-function mkMat(hex) {
-  return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hex || state.partColor),
-    metalness: 0.46, roughness: 0.32,
-    wireframe: state.renderStyle === 'wireframe',
-    transparent: state.renderStyle === 'translucent',
-    opacity: state.renderStyle === 'translucent' ? 0.52 : 1,
-    side: THREE.DoubleSide
-  });
-}
-function addEdges(mesh) {
-  if (state.renderStyle === 'shaded_edges') {
-    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25),
-      new THREE.LineBasicMaterial({ color: 0x16293d, transparent: true, opacity: 0.72 })));
-  }
-}
-function extPlan(shape, h, yBot, col) {
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 44 });
-  geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, mkMat(col));
-  m.position.y = yBot; addEdges(m); modelGrp.add(m); return m;
-}
-function extFront(shape, d, zC, col) {
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 32 });
-  const m = new THREE.Mesh(geo, mkMat(col));
-  m.position.z = zC - d / 2; addEdges(m); modelGrp.add(m); return m;
+function buildLever(){
+  const YT=25, YBM=-24.7, YTF=5.8, YBF=-41.2;
+  const b=new THREE.Shape(); b.absarc(0,0,25,0,Math.PI*2,false); const bh=new THREE.Path(); bh.absarc(0,0,15,0,Math.PI*2,true); b.holes.push(bh); ep(b,30,15,'#7ca2c2');
+  const la=new THREE.Shape(); la.moveTo(-114,YTF); la.lineTo(-101,YTF); la.absarc(-100,YTF+9,9,-Math.PI/2,0,false); la.lineTo(-91,YT); la.lineTo(0,YT); la.absarc(0,0,25,Math.PI/2,-Math.PI/2,true); la.lineTo(-65,-25); la.lineTo(-65,YBM); la.lineTo(-91,YBM); la.absarc(-100,YBM-9,9,0,-Math.PI/2,true); la.lineTo(-114,YBF); la.closePath();
+  const lh=new THREE.Path(); lh.absarc(0,0,15,0,Math.PI*2,true); la.holes.push(lh); ep(la,15,15,'#8db2d0');
+  const mp=new THREE.Shape(); mp.moveTo(-91,30); mp.lineTo(-65,30); mp.lineTo(-65,15); mp.quadraticCurveTo(-65,9,-71,9); mp.lineTo(-85,9); mp.quadraticCurveTo(-91,9,-91,15); mp.closePath(); ef(mp,49.7,-(YT+YBM)/2,'#6990b2');
+  const fl=new THREE.Shape(); fl.moveTo(-114,YBF); fl.lineTo(-101,YBF); fl.lineTo(-101,YTF); fl.lineTo(-114,YTF); fl.closePath(); ep(fl,30,0,'#5a83a6');
+  const A=THREE.MathUtils.degToRad(31), L=95, ex=Math.cos(A)*L, ey=Math.sin(A)*L, ux=Math.cos(A), uy=Math.sin(A), nx=-Math.sin(A), ny=Math.cos(A), dFS=L+16-55, dSS=L+16-44.5;
+  const w=new THREE.Shape(); w.moveTo(ux*18+nx*21,uy*18+ny*21); w.lineTo(ux*dSS+nx*16,uy*dSS+ny*16); w.lineTo(ux*dSS-nx*16,uy*dSS-ny*16); w.lineTo(ux*18-nx*21,uy*18-ny*21); w.closePath(); ep(w,15,30,'#8db2d0');
+  const fk=new THREE.Shape(); fk.moveTo(ux*dFS+nx*16,uy*dFS+ny*16); fk.lineTo(ex+nx*16,ey+ny*16); fk.absarc(ex,ey,16,A+Math.PI/2,A-Math.PI/2,true); fk.lineTo(ux*dFS-nx*16,uy*dFS-ny*16); fk.closePath();
+  const fh=new THREE.Path(); fh.absarc(ex,ey,12.5,0,Math.PI*2,true); fk.holes.push(fh); ep(fk,12.5,17.5,'#6990b2'); ep(fk,12.5,45,'#6990b2');
+  const wl=new THREE.Shape(); wl.moveTo(ux*dFS+nx*16,uy*dFS+ny*16); wl.lineTo(ux*dSS+nx*16,uy*dSS+ny*16); wl.lineTo(ux*dSS-nx*16,uy*dSS-ny*16); wl.lineTo(ux*dFS-nx*16,uy*dFS-ny*16); wl.closePath(); ep(wl,15,30,'#7ca2c2');
 }
 
-// ==================== Built-In Exact Engineering Parts ====================
-function buildPresetLever() {
-  const Y_TOP = 25.0, Y_BOT_MID = -24.7, Y_TOP_FLG = 5.8, Y_BOT_FLG = -41.2;
-  const boss = new THREE.Shape(); boss.absarc(0, 0, 25, 0, Math.PI * 2, false);
-  const bh = new THREE.Path(); bh.absarc(0, 0, 15, 0, Math.PI * 2, true); boss.holes.push(bh);
-  extPlan(boss, 30, 15, state.partColor);
-
-  const lArm = new THREE.Shape();
-  lArm.moveTo(-114, Y_TOP_FLG); lArm.lineTo(-101, Y_TOP_FLG);
-  lArm.absarc(-100, Y_TOP_FLG + 9, 9, -Math.PI/2, 0, false);
-  lArm.lineTo(-91, Y_TOP); lArm.lineTo(0, Y_TOP);
-  lArm.absarc(0, 0, 25, Math.PI/2, -Math.PI/2, true);
-  lArm.lineTo(-65, -25); lArm.lineTo(-65, Y_BOT_MID); lArm.lineTo(-91, Y_BOT_MID);
-  lArm.absarc(-100, Y_BOT_MID - 9, 9, 0, -Math.PI/2, true);
-  lArm.lineTo(-114, Y_BOT_FLG); lArm.closePath();
-  const lh = new THREE.Path(); lh.absarc(0, 0, 15, 0, Math.PI*2, true); lArm.holes.push(lh);
-  extPlan(lArm, 15, 15, state.partColor);
-
-  const mp = new THREE.Shape();
-  mp.moveTo(-91, 30); mp.lineTo(-65, 30); mp.lineTo(-65, 15);
-  mp.quadraticCurveTo(-65, 9, -71, 9); mp.lineTo(-85, 9); mp.quadraticCurveTo(-91, 9, -91, 15); mp.closePath();
-  extFront(mp, 49.7, -(Y_TOP + Y_BOT_MID)/2, '#6990b2');
-
-  const fl = new THREE.Shape();
-  fl.moveTo(-114, Y_BOT_FLG); fl.lineTo(-101, Y_BOT_FLG); fl.lineTo(-101, Y_TOP_FLG); fl.lineTo(-114, Y_TOP_FLG); fl.closePath();
-  extPlan(fl, 30, 0, '#5a83a6');
-
-  const ANG = THREE.MathUtils.degToRad(31.0), LEN = 95;
-  const ex = Math.cos(ANG)*LEN, ey = Math.sin(ANG)*LEN, ux = Math.cos(ANG), uy = Math.sin(ANG), nx = -Math.sin(ANG), ny = Math.cos(ANG);
-  const dFS = LEN + 16 - 55, dSS = LEN + 16 - 44.5;
-
-  const web = new THREE.Shape();
-  web.moveTo(ux*18 + nx*21, uy*18 + ny*21); web.lineTo(ux*dSS + nx*16, uy*dSS + ny*16);
-  web.lineTo(ux*dSS - nx*16, uy*dSS - ny*16); web.lineTo(ux*18 - nx*21, uy*18 - ny*21); web.closePath();
-  extPlan(web, 15, 30, state.partColor);
-
-  const fork = new THREE.Shape();
-  fork.moveTo(ux*dFS + nx*16, uy*dFS + ny*16); fork.lineTo(ex + nx*16, ey + ny*16);
-  fork.absarc(ex, ey, 16, ANG + Math.PI/2, ANG - Math.PI/2, true);
-  fork.lineTo(ux*dFS - nx*16, uy*dFS - ny*16); fork.closePath();
-  const fh = new THREE.Path(); fh.absarc(ex, ey, 12.5, 0, Math.PI*2, true); fork.holes.push(fh);
-  extPlan(fork, 12.5, 17.5, '#6990b2');
-  extPlan(fork, 12.5, 45.0, '#6990b2');
-
-  const wall = new THREE.Shape();
-  wall.moveTo(ux*dFS + nx*16, uy*dFS + ny*16); wall.lineTo(ux*dSS + nx*16, uy*dSS + ny*16);
-  wall.lineTo(ux*dSS - nx*16, uy*dSS - ny*16); wall.lineTo(ux*dFS - nx*16, uy*dFS - ny*16); wall.closePath();
-  extPlan(wall, 15, 30, state.partColor);
+function buildBush(){
+  const WT=280, WB=220, HT=110, HF=85, D=81, R=85, CY=52;
+  const dB=Math.sqrt(R*R-CY*CY), dT=Math.sqrt(R*R-(HT-CY)*(HT-CY));
+  const sL=new THREE.Shape(); sL.moveTo(-WB/2,0); sL.lineTo(-dB,0);
+  let a1=Math.atan2(-CY,-dB), a2=Math.atan2(HT-CY,-dT);
+  for(let i=1;i<=32;i++){ const a=a1+(a2-a1)*(i/32); sL.lineTo(Math.cos(a)*R,CY+Math.sin(a)*R); }
+  sL.lineTo(-WT/2,HT); sL.lineTo(-WT/2,HF); sL.lineTo(-WB/2,HF); sL.closePath(); ef(sL,D,0,'#88aec9');
+  const sR=new THREE.Shape(); sR.moveTo(WB/2,0); sR.lineTo(dB,0);
+  a1=Math.atan2(-CY,dB); a2=Math.atan2(HT-CY,dT);
+  for(let i=1;i<=32;i++){ const a=a1+(a2-a1)*(i/32); sR.lineTo(Math.cos(a)*R,CY+Math.sin(a)*R); }
+  sR.lineTo(WT/2,HT); sR.lineTo(WT/2,HF); sR.lineTo(WB/2,HF); sR.closePath(); ef(sR,D,0,'#88aec9');
+  const web=new THREE.Mesh(new THREE.BoxGeometry(WB,HT,12),mat('#6c93b3')); web.position.set(0,HT/2,-D/2+6); edge(web); modelGrp.add(web);
 }
 
-function buildPresetBush() {
-  const W_TOP = 280, W_BOT = 220, H_TOT = 110, H_FLG = 85, DEPTH = 81, R = 85, CY = 52;
-  const dxB = Math.sqrt(R*R - CY*CY), dxT = Math.sqrt(R*R - (H_TOT - CY)*(H_TOT - CY));
-  const aBL = Math.atan2(-CY, -dxB), aTL = Math.atan2(H_TOT - CY, -dxT);
-  const sL = new THREE.Shape(); sL.moveTo(-W_BOT/2, 0); sL.lineTo(-dxB, 0);
-  for (let i=1; i<=36; i++) { const a = aBL + (aTL-aBL)*(i/36); sL.lineTo(Math.cos(a)*R, CY+Math.sin(a)*R); }
-  sL.lineTo(-W_TOP/2, H_TOT); sL.lineTo(-W_TOP/2, H_FLG); sL.lineTo(-W_BOT/2, H_FLG); sL.closePath();
-  extFront(sL, DEPTH, 0, state.partColor);
-
-  const aBR = Math.atan2(-CY, dxB), aTR = Math.atan2(H_TOT - CY, dxT);
-  const sR = new THREE.Shape(); sR.moveTo(W_BOT/2, 0); sR.lineTo(dxB, 0);
-  for (let i=1; i<=36; i++) { const a = aBR + (aTR-aBR)*(i/36); sR.lineTo(Math.cos(a)*R, CY+Math.sin(a)*R); }
-  sR.lineTo(W_TOP/2, H_TOT); sR.lineTo(W_TOP/2, H_FLG); sR.lineTo(W_BOT/2, H_FLG); sR.closePath();
-  extFront(sR, DEPTH, 0, state.partColor);
-
-  const web = new THREE.Mesh(new THREE.BoxGeometry(W_BOT, H_TOT, 12), mkMat('#6c93b3'));
-  web.position.set(0, H_TOT/2, -DEPTH/2 + 6); addEdges(web); modelGrp.add(web);
+function buildU3D(){
+  clr(uGrp); if(!state.showU||!state.underlayCanvas) return;
+  const u=state.underlayCanvas, tx=new THREE.CanvasTexture(u);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(u.width*MM_PER_PX*state.uSc, u.height*MM_PER_PX*state.uSc), new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:state.uOp*0.7,side:THREE.DoubleSide,depthWrite:false}));
+  pl.rotation.x=-Math.PI/2; pl.position.y=-0.15; uGrp.add(pl);
 }
 
-function buildUnderlay3D() {
-  clearGrp(underlayGrp);
-  if (!state.showUnderlay || !state.underlayCanvas) return;
-  const u = state.underlayCanvas;
-  const tex = new THREE.CanvasTexture(u);
-  const wMM = u.width * MM_PER_PX * state.underlayScale;
-  const hMM = u.height * MM_PER_PX * state.underlayScale;
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(wMM, hMM),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: state.underlayOpacity * 0.72, side: THREE.DoubleSide, depthWrite: false })
-  );
-  if (state.underlayPlane === 'top') { plane.rotation.x = -Math.PI / 2; plane.position.y = -0.15; }
-  else if (state.underlayPlane === 'front') { plane.position.z = -1; plane.position.y = hMM / 4; }
-  else { plane.rotation.y = Math.PI / 2; plane.position.x = -1; plane.position.y = hMM / 4; }
-  underlayGrp.add(plane);
-}
-
-function shapeArea(sh) {
-  if (sh.type === 'rect') return sh.w * sh.h;
-  if (sh.type === 'circle') return Math.PI * sh.r * sh.r;
-  if (sh.type === 'polygon') return 0.5 * (sh.sides||6) * sh.r * sh.r * Math.sin(2*Math.PI/(sh.sides||6));
-  if (sh.type === 'line' && sh.points && sh.points.length >= 3) {
-    let a = 0; for (let i=0; i<sh.points.length; i++) { const p1=sh.points[i], p2=sh.points[(i+1)%sh.points.length]; a += p1.x*p2.y - p2.x*p1.y; }
-    return Math.abs(a) / 2;
-  }
-  return 0;
-}
-function toShape(sh) {
-  const s = new THREE.Shape();
-  if (sh.type === 'rect') { s.moveTo(sh.x, sh.y); s.lineTo(sh.x+sh.w, sh.y); s.lineTo(sh.x+sh.w, sh.y+sh.h); s.lineTo(sh.x, sh.y+sh.h); s.closePath(); }
-  else if (sh.type === 'circle') s.absarc(sh.cx, sh.cy, sh.r, 0, Math.PI*2, false);
-  else if (sh.type === 'polygon') { const n=sh.sides||6; for(let i=0;i<n;i++){ const a=(i/n)*Math.PI*2; const x=sh.cx+Math.cos(a)*sh.r, y=sh.cy+Math.sin(a)*sh.r; i?s.lineTo(x,y):s.moveTo(x,y);} s.closePath(); }
-  else if (sh.type === 'line' && sh.points && sh.points.length>=3) { sh.points.forEach((p,i)=>i?s.lineTo(p.x,p.y):s.moveTo(p.x,p.y)); s.closePath(); }
-  return s;
-}
-function toHole(sh) {
-  const p = new THREE.Path();
-  if (sh.type === 'circle') p.absarc(sh.cx, sh.cy, sh.r, 0, Math.PI*2, true);
-  else if (sh.type === 'rect') { p.moveTo(sh.x,sh.y); p.lineTo(sh.x,sh.y+sh.h); p.lineTo(sh.x+sh.w,sh.y+sh.h); p.lineTo(sh.x+sh.w,sh.y); p.closePath(); }
-  return p;
-}
-
-function rebuild3D() {
-  clearGrp(modelGrp);
-  datumGrp.visible = state.showDatum;
-  buildUnderlay3D();
-
-  if (state.preset === 'lever') buildPresetLever();
-  else if (state.preset === 'bush') buildPresetBush();
+function rebuild(){
+  clr(modelGrp); buildU3D();
+  if(state.preset==='lever') buildLever();
+  else if(state.preset==='bush') buildBush();
   else {
-    const holes = state.features.filter(f => f.visible && f.type === 'hole');
-    state.features.forEach(f => {
-      if (!f.visible) return;
-      if (f.type === 'extrude') {
-        const list = (f.shapes || []).slice().sort((a,b) => shapeArea(b) - shapeArea(a));
-        if (!list.length) return;
-        const sh = toShape(list[0]);
-        for (let i=1; i<list.length; i++) sh.holes.push(toHole(list[i]));
-        holes.forEach(h => {
-          const hp = h.params; const cnt = hp.count || 1;
-          for (let k=0; k<cnt; k++) {
-            const ang = (k / cnt) * Math.PI * 2;
-            const r = Math.hypot(hp.x, hp.y) || 26;
-            const hx = cnt > 1 ? Math.cos(ang)*r : hp.x;
-            const hy = cnt > 1 ? Math.sin(ang)*r : hp.y;
-            sh.holes.push(toHole({ type:'circle', cx:hx, cy:hy, r:hp.dia/2 }));
-          }
-        });
-        const bev = Math.max(f.params.fillet||0, f.params.chamfer||0);
-        const geo = new THREE.ExtrudeGeometry(sh, { depth: Math.max(1, f.params.dist||15), bevelEnabled: bev>0.1, bevelSize: bev, bevelThickness: bev, bevelSegments: f.params.chamfer>0?1:3, curveSegments: 36 });
-        geo.rotateX(-Math.PI / 2);
-        const m = new THREE.Mesh(geo, mkMat(f.params.color || state.partColor));
-        m.position.y = f.params.start || 0; addEdges(m); modelGrp.add(m);
-      } else if (f.type === 'revolve') {
-        const pts = [new THREE.Vector2(12,0),new THREE.Vector2(30,0),new THREE.Vector2(30,22),new THREE.Vector2(18,30),new THREE.Vector2(12,0)];
-        const geo = new THREE.LatheGeometry(pts, 44, 0, THREE.MathUtils.degToRad(f.params.angle||360));
-        const m = new THREE.Mesh(geo, mkMat(f.params.color || state.partColor));
-        addEdges(m); modelGrp.add(m);
+    state.features.forEach(f=>{
+      if(!f.visible) return;
+      if(f.type==='extrude' && f.shapes && f.shapes.length){
+        const list=f.shapes.slice().sort((a,b)=>(b.r?Math.PI*b.r*b.r:b.w*b.h)-(a.r?Math.PI*a.r*a.r:a.w*a.h));
+        const mk=sh=>{ const s=new THREE.Shape(); if(sh.type==='rect'){s.moveTo(sh.x,sh.y);s.lineTo(sh.x+sh.w,sh.y);s.lineTo(sh.x+sh.w,sh.y+sh.h);s.lineTo(sh.x,sh.y+sh.h);s.closePath();} else if(sh.type==='circle')s.absarc(sh.cx,sh.cy,sh.r,0,Math.PI*2,false); else if(sh.points&&sh.points.length>=3){sh.points.forEach((p,i)=>i?s.lineTo(p.x,p.y):s.moveTo(p.x,p.y));s.closePath();} return s; };
+        const sh=mk(list[0]);
+        for(let i=1;i<list.length;i++){ if(list[i].type==='circle'){const p=new THREE.Path(); p.absarc(list[i].cx,list[i].cy,list[i].r,0,Math.PI*2,true); sh.holes.push(p);} }
+        ep(sh, f.params.dist||15, 0, '#7ea4c2');
       }
     });
   }
-  modelGrp.scale.setScalar(state.scaleMult);
-  updateStats();
+  const box=new THREE.Box3().setFromObject(modelGrp);
+  if(!box.isEmpty()){ const s=new THREE.Vector3(); box.getSize(s); document.getElementById('stR').textContent=`${Math.round(s.x)}×${Math.round(s.z)}×${Math.round(s.y)} mm`; }
 }
 
-function updateStats() {
-  let tris = 0;
-  modelGrp.traverse(o => { if (o.isMesh && o.geometry) tris += o.geometry.index ? o.geometry.index.count/3 : o.geometry.attributes.position.count/3; });
-  const box = new THREE.Box3().setFromObject(modelGrp);
-  let sz = '0×0×0';
-  if (!box.isEmpty()) { const s = new THREE.Vector3(); box.getSize(s); sz = `${Math.round(s.x)}×${Math.round(s.z)}×${Math.round(s.y)}`; }
-  document.getElementById('stStats').textContent = `${sz} mm | ${Math.round(tris).toLocaleString()} tris`;
+const cam={t:0.62,p:0.9,r:330,c:new THREE.Vector3(0,28,0)};
+function acam(){ const sp=Math.sin(cam.p); camera.position.set(cam.c.x+cam.r*sp*Math.sin(cam.t),cam.c.y+cam.r*Math.cos(cam.p),cam.c.z+cam.r*sp*Math.cos(cam.t)); camera.lookAt(cam.c); }
+function setV(v){
+  if(state.mode==='sketch') finishSk();
+  const box=new THREE.Box3().setFromObject(modelGrp);
+  if(!box.isEmpty()){ box.getCenter(cam.c); const s=new THREE.Vector3(); box.getSize(s); cam.r=Math.max(120,Math.max(s.x,s.y,s.z)*1.9); }
+  if(v==='iso'){cam.t=0.62;cam.p=0.9;} else if(v==='top'){cam.t=0;cam.p=0.04;} else if(v==='front'){cam.t=0;cam.p=Math.PI/2;} else if(v==='right'){cam.t=Math.PI/2;cam.p=Math.PI/2;}
+  acam();
+}
+let dr=false,lx=0,ly=0,pd=0;
+tCanvas.addEventListener('pointerdown',e=>{dr=true;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('pointermove',e=>{if(!dr)return; cam.t-=(e.clientX-lx)*0.008; cam.p=Math.min(Math.PI-0.05,Math.max(0.05,cam.p-(e.clientY-ly)*0.008)); lx=e.clientX;ly=e.clientY; acam();});
+window.addEventListener('pointerup',()=>dr=false);
+tCanvas.addEventListener('wheel',e=>{e.preventDefault(); cam.r=Math.min(1400,Math.max(60,cam.r*(e.deltaY>0?1.1:0.91))); acam();},{passive:false});
+tCanvas.addEventListener('touchstart',e=>{if(e.touches.length===2){dr=false;pd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
+tCanvas.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); if(pd>0){cam.r=Math.min(1400,Math.max(60,cam.r*(pd/d)));acam();} pd=d;}},{passive:true});
+
+// ==================== 2D Sketch ====================
+const sc=document.getElementById('sketchCanvas'), sctx=sc.getContext('2d');
+function resizeSketch(){ const vp=document.getElementById('vp'), dpr=Math.min(window.devicePixelRatio||1,2); sc.width=Math.max(1,vp.clientWidth*dpr); sc.height=Math.max(1,vp.clientHeight*dpr); sctx.setTransform(dpr,0,0,dpr,0,0); }
+function w2s(x,y){ const vp=document.getElementById('vp'), k=(1/MM_PER_PX)*state.sZoom; return {x:vp.clientWidth/2+state.sPan.x+x*k, y:vp.clientHeight/2+state.sPan.y-y*k}; }
+function s2w(x,y){ const vp=document.getElementById('vp'), k=(1/MM_PER_PX)*state.sZoom; return {x:Math.round(((x-vp.clientWidth/2-state.sPan.x)/k)/5)*5, y:Math.round((-(y-vp.clientHeight/2-state.sPan.y)/k)/5)*5}; }
+function drawSketch(){
+  if(state.mode!=='sketch') return;
+  const vp=document.getElementById('vp'), W=vp.clientWidth, H=vp.clientHeight;
+  sctx.clearRect(0,0,W,H); sctx.fillStyle='#f4f7fa'; sctx.fillRect(0,0,W,H);
+  if(state.showU&&state.underlayCanvas){ const u=state.underlayCanvas, o=w2s(0,0), dw=u.width*state.sZoom*state.uSc, dh=u.height*state.sZoom*state.uSc; sctx.save(); sctx.globalAlpha=state.uOp; sctx.drawImage(u,o.x-dw/2,o.y-dh/2,dw,dh); sctx.restore(); }
+  state.shapes.forEach(sh=>{ sctx.strokeStyle='#006699'; sctx.fillStyle='rgba(0,102,153,0.12)'; sctx.lineWidth=2; sctx.beginPath(); if(sh.type==='rect'){const a=w2s(sh.x,sh.y+sh.h),b=w2s(sh.x+sh.w,sh.y); sctx.rect(a.x,a.y,b.x-a.x,b.y-a.y);} else if(sh.type==='circle'){const c=w2s(sh.cx,sh.cy); sctx.arc(c.x,c.y,Math.max(1,sh.r*(1/MM_PER_PX)*state.sZoom),0,Math.PI*2);} else if(sh.points){sh.points.forEach((p,i)=>{const s=w2s(p.x,p.y); i?sctx.lineTo(s.x,s.y):sctx.moveTo(s.x,s.y);}); sctx.closePath();} sctx.fill(); sctx.stroke(); });
+}
+let spn=false,slx=0,sly=0;
+sc.addEventListener('pointerdown',e=>{if(state.mode!=='sketch')return; const r=sc.getBoundingClientRect(), wp=s2w(e.clientX-r.left,e.clientY-r.top); if(state.tool==='pan'){spn=true;slx=e.clientX;sly=e.clientY;} else if(state.tool==='line'){if(!state.activePoly)state.activePoly=[wp]; else state.activePoly.push(wp); drawSketch();} else state.dragStart=wp;});
+sc.addEventListener('pointermove',e=>{if(spn){state.sPan.x+=e.clientX-slx; state.sPan.y+=e.clientY-sly; slx=e.clientX; sly=e.clientY; drawSketch();}});
+sc.addEventListener('pointerup',e=>{spn=false; if(!state.dragStart)return; const r=sc.getBoundingClientRect(), a=state.dragStart, b=s2w(e.clientX-r.left,e.clientY-r.top); state.dragStart=null; if(state.tool==='rect'&&Math.abs(b.x-a.x)>=2&&Math.abs(b.y-a.y)>=2) state.shapes.push({type:'rect',x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y)}); else if(state.tool==='circle'&&Math.hypot(b.x-a.x,b.y-a.y)>=2) state.shapes.push({type:'circle',cx:a.x,cy:a.y,r:Math.hypot(b.x-a.x,b.y-a.y)}); drawSketch();});
+sc.addEventListener('dblclick',()=>{if(state.activePoly&&state.activePoly.length>=3){state.shapes.push({type:'line',points:[...state.activePoly]});state.activePoly=null;drawSketch();}});
+
+function enterSk(t){ state.mode='sketch'; if(t)state.tool=t; showScreen('workspace'); document.getElementById('vp').classList.add('sketch'); resizeSketch(); drawSketch(); renderRibbon(); }
+function finishSk(){ state.mode='3d'; document.getElementById('vp').classList.remove('sketch'); renderRibbon(); }
+
+// ==================== Open Parts ====================
+function openPart(p){
+  state.preset=p; showScreen('workspace'); finishSk();
+  if(p==='lever'){ document.getElementById('winTitle').textContent='NX 10 - [_cut off holder lever.prt]'; state.features=[{id:1,name:'Pivot Boss Ø50/Ø30',type:'extrude',visible:true},{id:2,name:'Clevis Fork (44.5 slot)',type:'extrude',visible:true},{id:3,name:'Left Arm + Offset R9',type:'extrude',visible:true}]; }
+  else if(p==='bush'){ document.getElementById('winTitle').textContent='NX 10 - [_shear head coniun bush.prt]'; state.features=[{id:1,name:'Body 280×81×110',type:'extrude',visible:true},{id:2,name:'Ø170.00 H7 Bore',type:'extrude',visible:true}]; }
+  else { state.preset='custom'; document.getElementById('winTitle').textContent='NX 10 - [sample_flange.prt]'; const sh=[{type:'circle',cx:0,cy:0,r:45},{type:'circle',cx:0,cy:0,r:16}]; state.shapes=sh; state.features=[{id:state.nextId++,name:'Flange Ø90/Ø32',type:'extrude',visible:true,params:{dist:14},shapes:sh}]; }
+  updNav(); rebuild(); setV('iso'); document.getElementById('stL').textContent='Modeling — Left-drag to Orbit';
+}
+function updNav(){
+  document.getElementById('navCnt').textContent=state.features.length+1;
+  document.getElementById('navT').innerHTML=`<div class="tn"><span class="tb">CSYS</span><span>Datum CSYS</span></div>`+state.features.map(f=>`<div class="tn"><span class="tb">${(f.type||'EXT').slice(0,3).toUpperCase()}</span><span>${f.name}</span></div>`).join('');
 }
 
-// ==================== Orbit Camera ====================
-const cam = { theta: 0.62, phi: 0.90, radius: 330, target: new THREE.Vector3(0, 30, 0) };
-function applyCam() {
-  const sp = Math.sin(cam.phi);
-  camera.position.set(cam.target.x + cam.radius*sp*Math.sin(cam.theta), cam.target.y + cam.radius*Math.cos(cam.phi), cam.target.z + cam.radius*sp*Math.cos(cam.theta));
-  camera.lookAt(cam.target);
-}
-function setView(v) {
-  if (state.mode === 'sketch') finishSketch();
-  const box = new THREE.Box3().setFromObject(modelGrp);
-  const c = new THREE.Vector3(0, 30, 0);
-  let rad = 330;
-  if (!box.isEmpty()) { box.getCenter(c); const s = new THREE.Vector3(); box.getSize(s); rad = Math.max(120, Math.max(s.x, s.y, s.z) * 1.9); }
-  cam.target.copy(c); cam.radius = rad;
-  if (v === 'iso') { cam.theta = 0.62; cam.phi = 0.90; }
-  else if (v === 'top') { cam.theta = 0; cam.phi = 0.04; }
-  else if (v === 'front') { cam.theta = 0; cam.phi = Math.PI/2; }
-  else if (v === 'right') { cam.theta = Math.PI/2; cam.phi = Math.PI/2; }
-  applyCam();
-}
-let drag3=false, lx=0, ly=0, bt=0, pd=0;
-tCanvas.addEventListener('contextmenu', e => e.preventDefault());
-tCanvas.addEventListener('pointerdown', e => { drag3=true; bt=e.button; lx=e.clientX; ly=e.clientY; });
-window.addEventListener('pointermove', e => {
-  if (!drag3) return;
-  const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
-  if (bt===2) { const r=new THREE.Vector3().subVectors(camera.position,cam.target).cross(camera.up).normalize(); cam.target.addScaledVector(r,dx*0.45); cam.target.y+=dy*0.45; }
-  else { cam.theta-=dx*0.008; cam.phi=Math.min(Math.PI-0.05,Math.max(0.05,cam.phi-dy*0.008)); }
-  applyCam();
-});
-window.addEventListener('pointerup', () => drag3=false);
-tCanvas.addEventListener('wheel', e => { e.preventDefault(); cam.radius=Math.min(1400,Math.max(60,cam.radius*(e.deltaY>0?1.1:0.91))); applyCam(); }, {passive:false});
-tCanvas.addEventListener('touchstart', e => { if(e.touches.length===2){drag3=false; pd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);} }, {passive:true});
-tCanvas.addEventListener('touchmove', e => { if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); if(pd>0){cam.radius=Math.min(1400,Math.max(60,cam.radius*(pd/d))); applyCam();} pd=d;} }, {passive:true});
-
-// ==================== 2D Sketch Engine ====================
-const sCanvas = document.getElementById('sketchCanvas');
-const sctx = sCanvas.getContext('2d');
-function resizeSketch() {
-  const w = document.getElementById('vp'), dpr = Math.min(window.devicePixelRatio||1,2);
-  sCanvas.width = Math.max(1, w.clientWidth*dpr); sCanvas.height = Math.max(1, w.clientHeight*dpr);
-  sctx.setTransform(dpr,0,0,dpr,0,0);
-}
-function w2s(x,y) {
-  const w = document.getElementById('vp'), sc = (1/MM_PER_PX)*state.sketchZoom;
-  return { x: w.clientWidth/2 + state.sketchPan.x + x*sc, y: w.clientHeight/2 + state.sketchPan.y - y*sc };
-}
-function s2w(sx,sy) {
-  const w = document.getElementById('vp'), sc = (1/MM_PER_PX)*state.sketchZoom;
-  let x = (sx - w.clientWidth/2 - state.sketchPan.x)/sc, y = -(sy - w.clientHeight/2 - state.sketchPan.y)/sc;
-  if (state.snap) { x = Math.round(x/state.snapMm)*state.snapMm; y = Math.round(y/state.snapMm)*state.snapMm; }
-  return { x, y };
-}
-function drawSketch() {
-  if (state.mode !== 'sketch') return;
-  const w = document.getElementById('vp'), W = w.clientWidth, H = w.clientHeight;
-  sctx.clearRect(0,0,W,H); sctx.fillStyle = '#f3f7fb'; sctx.fillRect(0,0,W,H);
-  if (state.showUnderlay && state.underlayCanvas) {
-    const u = state.underlayCanvas, dw = u.width*state.sketchZoom*state.underlayScale, dh = u.height*state.sketchZoom*state.underlayScale, o = w2s(0,0);
-    sctx.save(); sctx.globalAlpha = state.underlayOpacity; sctx.drawImage(u, o.x-dw/2, o.y-dh/2, dw, dh); sctx.restore();
-  }
-  const o = w2s(0,0), step = 10*(1/MM_PER_PX)*state.sketchZoom;
-  if (step >= 10) {
-    sctx.strokeStyle = 'rgba(70,105,140,0.16)'; sctx.lineWidth = 1; sctx.beginPath();
-    for (let x=o.x%step; x<W; x+=step){sctx.moveTo(x,0);sctx.lineTo(x,H);}
-    for (let y=o.y%step; y<H; y+=step){sctx.moveTo(0,y);sctx.lineTo(W,y);}
-    sctx.stroke();
-  }
-  sctx.strokeStyle='rgba(192,57,43,0.55)'; sctx.beginPath(); sctx.moveTo(0,o.y); sctx.lineTo(W,o.y); sctx.stroke();
-  sctx.strokeStyle='rgba(39,174,96,0.55)'; sctx.beginPath(); sctx.moveTo(o.x,0); sctx.lineTo(o.x,H); sctx.stroke();
-  state.sketchShapes.forEach(sh => drawSh(sh, false));
-  if (state.dragStart && state.tool!=='pan' && state.tool!=='line') {
-    const a=state.dragStart, b=state.hoverPt;
-    if (state.tool==='rect') drawSh({type:'rect',x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y)}, true);
-    else drawSh({type:state.tool,cx:a.x,cy:a.y,r:Math.hypot(b.x-a.x,b.y-a.y),sides:6}, true);
-  }
-  if (state.activePoly) drawSh({type:'line',points:[...state.activePoly,state.hoverPt]}, true);
-}
-function drawSh(sh, pre) {
-  sctx.save(); sctx.strokeStyle=pre?'#e67e22':'#005b99'; sctx.fillStyle=pre?'rgba(230,126,34,0.12)':'rgba(0,91,153,0.1)'; sctx.lineWidth=2;
-  if(pre) sctx.setLineDash([5,4]); sctx.beginPath();
-  if (sh.type==='rect'){ const a=w2s(sh.x,sh.y+sh.h), b=w2s(sh.x+sh.w,sh.y); sctx.rect(a.x,a.y,b.x-a.x,b.y-a.y); }
-  else if (sh.type==='circle'){ const c=w2s(sh.cx,sh.cy); sctx.arc(c.x,c.y,Math.max(1,sh.r*(1/MM_PER_PX)*state.sketchZoom),0,Math.PI*2); }
-  else if (sh.type==='polygon'){ for(let i=0;i<(sh.sides||6);i++){const a=(i/(sh.sides||6))*Math.PI*2, p=w2s(sh.cx+Math.cos(a)*sh.r,sh.cy+Math.sin(a)*sh.r); i?sctx.lineTo(p.x,p.y):sctx.moveTo(p.x,p.y);} sctx.closePath(); }
-  else if (sh.type==='line' && sh.points && sh.points.length>=2){ sh.points.forEach((p,i)=>{const s=w2s(p.x,p.y); i?sctx.lineTo(s.x,s.y):sctx.moveTo(s.x,s.y);}); if(!pre) sctx.closePath(); }
-  sctx.fill(); sctx.stroke(); sctx.restore();
-}
-
-let sPan=false, slx=0, sly=0;
-sCanvas.addEventListener('pointerdown', e => {
-  if (state.mode!=='sketch') return;
-  const r = sCanvas.getBoundingClientRect(), wp = s2w(e.clientX-r.left, e.clientY-r.top);
-  if (state.tool==='pan') { sPan=true; slx=e.clientX; sly=e.clientY; }
-  else if (state.tool==='line') { if(!state.activePoly) state.activePoly=[wp]; else state.activePoly.push(wp); drawSketch(); }
-  else state.dragStart = wp;
-});
-sCanvas.addEventListener('pointermove', e => {
-  const r = sCanvas.getBoundingClientRect(), wp = s2w(e.clientX-r.left, e.clientY-r.top);
-  state.hoverPt = wp;
-  document.getElementById('stCoords').textContent = `X: ${wp.x.toFixed(1)}  Y: ${wp.y.toFixed(1)} mm`;
-  if (sPan) { state.sketchPan.x += e.clientX-slx; state.sketchPan.y += e.clientY-sly; slx=e.clientX; sly=e.clientY; drawSketch(); }
-  else if (state.mode==='sketch' && (state.dragStart || state.activePoly)) drawSketch();
-});
-sCanvas.addEventListener('pointerup', e => {
-  sPan=false; if (!state.dragStart) return;
-  const r=sCanvas.getBoundingClientRect(), a=state.dragStart, b=s2w(e.clientX-r.left, e.clientY-r.top); state.dragStart=null;
-  if (state.tool==='rect' && Math.abs(b.x-a.x)>=2 && Math.abs(b.y-a.y)>=2) state.sketchShapes.push({type:'rect',x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y)});
-  else if ((state.tool==='circle'||state.tool==='polygon') && Math.hypot(b.x-a.x,b.y-a.y)>=2) state.sketchShapes.push({type:state.tool,cx:a.x,cy:a.y,r:Math.hypot(b.x-a.x,b.y-a.y),sides:6});
-  drawSketch();
-});
-sCanvas.addEventListener('dblclick', () => {
-  if (state.tool==='line' && state.activePoly && state.activePoly.length>=3) {
-    state.sketchShapes.push({type:'line',points:[...state.activePoly]}); state.activePoly=null; drawSketch(); toast('Closed profile added');
-  }
-});
-sCanvas.addEventListener('wheel', e => { if(state.mode!=='sketch')return; e.preventDefault(); state.sketchZoom=Math.min(4,Math.max(0.3,state.sketchZoom*(e.deltaY<0?1.12:0.89))); drawSketch(); }, {passive:false});
-
-function enterSketch(tool) {
-  state.mode = 'sketch'; if (tool) state.tool = tool;
-  document.getElementById('vp').classList.add('sketch');
-  document.getElementById('stTool').textContent = `Sketch: ${state.tool.toUpperCase()}`;
-  document.getElementById('cueLine').textContent = state.tool==='pan' ? 'Pan mode — drag to move PDF, select Rect/Circle/Profile to draw' : `Tool: ${state.tool.toUpperCase()} — draw over 2D PDF`;
-  resizeSketch(); drawSketch(); renderRibbon();
-}
-function finishSketch() {
-  state.mode = '3d'; state.activePoly = null; state.dragStart = null;
-  document.getElementById('vp').classList.remove('sketch');
-  document.getElementById('stTool').textContent = '3D Modeling';
-  document.getElementById('cueLine').textContent = 'Drag: Orbit • Pinch/Wheel: Zoom • Tap Feature → Extrude/Revolve';
-  renderRibbon();
-}
-
-// ==================== Real AutoCAD .DXF Parser ====================
-function parseDXF(text) {
-  const lines = text.split(/\r?\n/).map(s => s.trim());
-  const shapes = [];
-  let i = 0;
-  while (i < lines.length - 1) {
-    if (lines[i] === '0' && lines[i+1] === 'CIRCLE') {
-      let cx=0, cy=0, r=0; i += 2;
-      while (i < lines.length - 1 && lines[i] !== '0') {
-        const code = lines[i], val = parseFloat(lines[i+1]);
-        if (code === '10') cx = val; else if (code === '20') cy = val; else if (code === '40') r = val;
-        i += 2;
-      }
-      if (r > 0.5) shapes.push({ type:'circle', cx, cy, r });
-      continue;
-    } else if (lines[i] === '0' && lines[i+1] === 'LWPOLYLINE') {
-      const pts = []; let px = null; i += 2;
-      while (i < lines.length - 1 && lines[i] !== '0') {
-        const code = lines[i], val = parseFloat(lines[i+1]);
-        if (code === '10') px = val; else if (code === '20' && px !== null) { pts.push({x:px, y:val}); px = null; }
-        i += 2;
-      }
-      if (pts.length >= 3) shapes.push({ type:'line', points: pts });
-      continue;
-    }
-    i++;
-  }
-  return shapes;
-}
-
-// ==================== File Upload (PDF / DXF / Image) ====================
-document.getElementById('fileInput').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  const nm = f.name.toLowerCase();
-  state.underlayName = f.name;
-  document.getElementById('docLabel').textContent = f.name;
+// ==================== PDF / DXF Upload ====================
+document.getElementById('fileInput').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return; const nm=f.name.toLowerCase();
+  showScreen('workspace'); document.getElementById('winTitle').textContent=`NX 10 - [${f.name}]`;
   try {
-    if (nm.endsWith('.dxf')) {
-      const txt = await f.text();
-      const parsed = parseDXF(txt);
-      if (!parsed.length) { toast('No CIRCLE/LWPOLYLINE entities found in DXF.'); return; }
-      state.preset = 'custom'; state.sketchShapes = parsed;
-      state.features = [{ id: state.nextId++, name:`DXF Extrude (${parsed.length} curves)`, type:'extrude', visible:true, params:{dist:18,start:0,fillet:0,chamfer:0,color:'#7ea4c2'}, shapes: JSON.parse(JSON.stringify(parsed)) }];
-      updateNav(); rebuild3D(); setView('iso');
-      toast(`AutoCAD DXF imported: ${parsed.length} curves extruded to 3D!`);
-    } else if (nm.endsWith('.pdf')) {
-      const buf = await f.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-      const page = await pdf.getPage(1);
-      const vp0 = page.getViewport({ scale: 1 });
-      const vp = page.getViewport({ scale: Math.min(2.2, 1100 / Math.max(vp0.width, vp0.height)) });
-      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      state.underlayCanvas = c; state.showUnderlay = true;
-      state.sketchShapes = [];
-      enterSketch('pan'); rebuild3D();
-      toast('2D PDF loaded! Select Rect/Circle/Profile to trace, or tap Auto-3D.');
+    if(nm.endsWith('.dxf')){
+      const lines=(await f.text()).split(/\r?\n/).map(s=>s.trim()), parsed=[];
+      for(let i=0;i<lines.length-1;i++){
+        if(lines[i]==='0'&&lines[i+1]==='CIRCLE'){ let cx=0,cy=0,r=0; i+=2; while(i<lines.length-1&&lines[i]!=='0'){ if(lines[i]==='10')cx=+lines[i+1]; if(lines[i]==='20')cy=+lines[i+1]; if(lines[i]==='40')r=+lines[i+1]; i+=2; } if(r>0.5) parsed.push({type:'circle',cx,cy,r}); }
+      }
+      state.preset='custom'; state.shapes=parsed; state.features=[{id:state.nextId++,name:`DXF Extrude (${parsed.length})`,type:'extrude',visible:true,params:{dist:16},shapes:parsed}];
+      updNav(); rebuild(); setV('iso'); toast(`Imported AutoCAD DXF (${parsed.length} circles)`);
+    } else if(nm.endsWith('.pdf')){
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      const pg=await pdf.getPage(1), v0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:Math.min(2.2,1100/Math.max(v0.width,v0.height))});
+      const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      state.underlayCanvas=c; state.showU=true; state.shapes=[]; enterSk('pan'); rebuild(); toast('PDF loaded — trace in Sketch or tap Auto-3D');
     } else {
-      const url = URL.createObjectURL(f); const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas'); const sc = Math.min(1, 1100/Math.max(img.width, img.height));
-        c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
-        state.underlayCanvas = c; state.showUnderlay = true;
-        enterSketch('pan'); rebuild3D(); toast('2D drawing loaded onto Sketch Plane.');
-      };
-      img.src = url;
+      const url=URL.createObjectURL(f), img=new Image();
+      img.onload=()=>{ const c=document.createElement('canvas'); const s=Math.min(1,1100/Math.max(img.width,img.height)); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); state.underlayCanvas=c; state.showU=true; enterSk('pan'); rebuild(); };
+      img.src=url;
     }
-  } catch (err) { toast('Could not read file.'); }
-  e.target.value = '';
+  } catch(err){ toast('Could not read file'); }
+  e.target.value='';
 });
 
-function autoTracePdf() {
-  if (!state.underlayCanvas) { toast('Import a 2D PDF or DXF first!'); return; }
-  const src = state.underlayCanvas, w = 160, h = Math.round(160*src.height/src.width);
-  const t = document.createElement('canvas'); t.width=w; t.height=h;
-  const ctx = t.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h); ctx.drawImage(src,0,0,w,h);
-  const d = ctx.getImageData(0,0,w,h).data;
-  let minX=w, minY=h, maxX=0, maxY=0, cnt=0;
-  for (let y=8; y<h-8; y++) for (let x=8; x<w-8; x++) {
-    const i=(y*w+x)*4; if (0.299*d[i]+0.587*d[i+1]+0.114*d[i+2] < 150) { cnt++; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
-  }
-  if (cnt < 15) { toast('No strong contour found — trace manually in Sketch.'); return; }
-  const mmW = ((maxX-minX)/w)*src.width*MM_PER_PX*state.underlayScale;
-  const mmH = ((maxY-minY)/h)*src.height*MM_PER_PX*state.underlayScale;
-  const isRound = (mmW/mmH) > 0.85 && (mmW/mmH) < 1.18;
-  const sh = isRound ? {type:'circle',cx:0,cy:0,r:Math.min(mmW,mmH)*0.48} : {type:'rect',x:-mmW/2,y:-mmH/2,w:mmW,h:mmH};
-  state.preset = 'custom'; state.sketchShapes = [sh];
-  state.features = [{ id: state.nextId++, name:'Auto-Extrude (PDF)', type:'extrude', visible:true, params:{dist:18,start:0,fillet:1,chamfer:0,color:state.partColor}, shapes:[sh] }];
-  finishSketch(); updateNav(); rebuild3D(); setView('iso');
-  toast(`Auto-Extruded ${Math.round(mmW)}×${Math.round(mmH)} mm base (trace holes/steps in Sketch for exact geometry)`);
+function autoTrace(){
+  if(!state.underlayCanvas){ toast('Import a 2D PDF first!'); return; }
+  const src=state.underlayCanvas, w=160, h=Math.round(160*src.height/src.width), t=document.createElement('canvas'); t.width=w; t.height=h;
+  const ctx=t.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h); ctx.drawImage(src,0,0,w,h);
+  const d=ctx.getImageData(0,0,w,h).data; let minX=w,minY=h,maxX=0,maxY=0,cnt=0;
+  for(let y=8;y<h-8;y++) for(let x=8;x<w-8;x++){ const i=(y*w+x)*4; if(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]<150){ cnt++; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } }
+  if(cnt<15){ toast('No contour found'); return; }
+  const mw=((maxX-minX)/w)*src.width*MM_PER_PX*state.uSc, mh=((maxY-minY)/h)*src.height*MM_PER_PX*state.uSc;
+  const sh={type:'rect',x:-mw/2,y:-mh/2,w:mw,h:mh};
+  state.preset='custom'; state.shapes=[sh]; state.features=[{id:state.nextId++,name:'Auto-Extrude (PDF)',type:'extrude',visible:true,params:{dist:16},shapes:[sh]}];
+  finishSk(); updNav(); rebuild(); setV('iso'); toast(`Auto-Extruded ${Math.round(mw)}×${Math.round(mh)} mm`);
 }
 
-// ==================== Part Presets & Navigator ====================
-function loadPreset(p) {
-  state.preset = p; state.scaleMult = 1.0;
-  if (p === 'lever') {
-    document.getElementById('docLabel').textContent = 'Cut Off Holder Lever';
-    state.features = [
-      {id:1,name:'Pivot Boss Ø50/Ø30',type:'extrude',visible:true},
-      {id:2,name:'Right Arm 31° (95 mm)',type:'extrude',visible:true},
-      {id:3,name:'Clevis Fork (44.5 slot)',type:'extrude',visible:true},
-      {id:4,name:'Left Arm + Offset R9',type:'extrude',visible:true}
-    ];
-  } else if (p === 'bush') {
-    document.getElementById('docLabel').textContent = 'Shear Head Coniun Bush';
-    state.features = [
-      {id:1,name:'Body 280×81×110 mm',type:'extrude',visible:true},
-      {id:2,name:'Ø170.00 H7 Bore Cut',type:'extrude',visible:true},
-      {id:3,name:'Rear Web 12 mm',type:'extrude',visible:true}
-    ];
-  } else if (p === 'flange') {
-    state.preset = 'custom';
-    document.getElementById('docLabel').textContent = 'Sample Flange';
-    const shs = [{type:'circle',cx:0,cy:0,r:45},{type:'circle',cx:0,cy:0,r:16}];
-    state.sketchShapes = shs;
-    state.features = [
-      {id:state.nextId++,name:'Base Flange (Ø90/Ø32)',type:'extrude',visible:true,params:{dist:14,start:0,fillet:1.5,chamfer:0,color:'#7ea4c2'},shapes:shs},
-      {id:state.nextId++,name:'Bolt Holes (4× Ø10)',type:'hole',visible:true,params:{dia:10,x:32,y:0,count:4}}
-    ];
-  }
-  if (state.mode==='sketch') finishSketch();
-  updateNav(); rebuild3D(); setView('iso');
-  toast(`Loaded: ${document.getElementById('docLabel').textContent}`);
+function exportSTL(){
+  let out='solid nx10_part\n', n=0; modelGrp.updateMatrixWorld(true);
+  modelGrp.traverse(o=>{ if(!o.isMesh||!o.geometry||o.material.wireframe)return; const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry, p=g.attributes.position, a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),cb=new THREE.Vector3(),ab=new THREE.Vector3();
+    for(let i=0;i<p.count;i+=3){ a.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(p,i+1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(p,i+2).applyMatrix4(o.matrixWorld); cb.subVectors(c,b); ab.subVectors(a,b); cb.cross(ab).normalize();
+      out+=`facet normal ${cb.x.toFixed(4)} ${cb.y.toFixed(4)} ${cb.z.toFixed(4)}\nouter loop\nvertex ${a.x.toFixed(4)} ${a.y.toFixed(4)} ${a.z.toFixed(4)}\nvertex ${b.x.toFixed(4)} ${b.y.toFixed(4)} ${b.z.toFixed(4)}\nvertex ${c.x.toFixed(4)} ${c.y.toFixed(4)} ${c.z.toFixed(4)}\nendloop\nendfacet\n`; n++; }});
+  out+='endsolid nx10_part\n'; if(!n){toast('Nothing to export');return;}
+  const bl=new Blob([out],{type:'text/plain'}), u=URL.createObjectURL(bl), el=document.createElement('a'); el.href=u; el.download=`${state.preset}_nx10.stl`; document.body.appendChild(el); el.click(); document.body.removeChild(el); URL.revokeObjectURL(u);
+  toast(`Exported STL (${n.toLocaleString()} tris)`);
 }
 
-function updateNav() {
-  const tree = document.getElementById('navTree');
-  document.getElementById('navCount').textContent = `${state.features.length + 1} items`;
-  let html = `<div class="t-node"><input type="checkbox" ${state.showDatum?'checked':''} id="chkDatum"><span class="t-badge">CSYS</span><span class="t-name">Datum Coordinate System</span></div>`;
-  state.features.forEach(f => {
-    html += `<div class="t-node ${f.id===state.selId?'sel':''}" data-fid="${f.id}">
-      <input type="checkbox" ${f.visible?'checked':''} data-vis="${f.id}">
-      <span class="t-badge">${(f.type||'EXT').slice(0,3).toUpperCase()}</span>
-      <span class="t-name">${f.name}</span>
-      ${state.preset==='custom' ? `<button class="t-act" data-del="${f.id}">×</button>` : ''}
-    </div>`;
-  });
-  tree.innerHTML = html;
-  document.getElementById('chkDatum').addEventListener('change', e => { state.showDatum = e.target.checked; datumGrp.visible = state.showDatum; });
-  tree.querySelectorAll('[data-vis]').forEach(c => c.addEventListener('change', () => {
-    const f = state.features.find(x => x.id === Number(c.dataset.vis)); if(f){f.visible=c.checked; rebuild3D();}
-  }));
-  tree.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-    state.features = state.features.filter(x => x.id !== Number(b.dataset.del)); updateNav(); rebuild3D();
-  }));
-}
-
-// ==================== Dialogs ====================
-function openDlg(type) {
-  const d = document.getElementById('dlg'), t = document.getElementById('dlgT'), b = document.getElementById('dlgB');
-  if ((type==='extrude'||type==='revolve') && state.sketchShapes.length===0 && state.preset==='custom') {
-    toast('Draw a 2D shape in Sketch first!'); enterSketch('rect'); return;
-  }
-  state.dlgCtx = type;
-  if (type==='extrude') {
-    t.textContent = 'Extrude';
-    b.innerHTML = `<div class="dlg-card"><div class="dlg-card-t">Limits</div>
-      <div class="dlg-f"><label>Distance (mm)</label><input id="dDist" type="number" value="16" min="1"></div>
-      <div class="dlg-f"><label>Edge Blend (mm)</label><input id="dFil" type="number" value="0" min="0" step="0.5"></div>
-      <div class="dlg-f"><label>Chamfer (mm)</label><input id="dChm" type="number" value="0" min="0" step="0.5"></div>
-    </div>`;
-  } else if (type==='revolve') {
-    t.textContent = 'Revolve';
-    b.innerHTML = `<div class="dlg-card"><div class="dlg-card-t">Angle</div>
-      <div class="dlg-f"><label>Degrees</label><input id="dAng" type="number" value="360" min="15" max="360"></div>
-    </div>`;
-  } else if (type==='hole') {
-    t.textContent = 'Hole';
-    b.innerHTML = `<div class="dlg-card"><div class="dlg-card-t">Dimensions</div>
-      <div class="dlg-f"><label>Diameter (mm)</label><input id="dDia" type="number" value="10" min="1"></div>
-      <div class="dlg-f"><label>PCD Radius</label><input id="dRad" type="number" value="28" min="0"></div>
-      <div class="dlg-f"><label>Count</label><input id="dCnt" type="number" value="4" min="1" max="12"></div>
-    </div>`;
-  } else if (type==='scale') {
-    t.textContent = 'Synchronous Scale';
-    b.innerHTML = `<div class="dlg-card"><div class="dlg-card-t">Factor</div>
-      <div class="dlg-f"><label>Scale (×)</label><input id="dScale" type="number" step="0.1" value="${state.scaleMult}" min="0.2" max="5"></div>
-    </div>`;
-  } else if (type==='color') {
-    t.textContent = 'Part Material Color';
-    b.innerHTML = `<div class="dlg-card"><div class="dlg-card-t">Appearance</div>
-      <div class="dlg-f"><label>Color</label><input id="dCol" type="color" value="${state.partColor}"></div>
-    </div>`;
-  } else return;
-  d.classList.add('open');
-}
-function closeDlg() { document.getElementById('dlg').classList.remove('open'); state.dlgCtx = null; }
-document.getElementById('dlgX').addEventListener('click', closeDlg);
-document.getElementById('dlgCancel').addEventListener('click', closeDlg);
-document.getElementById('dlgOk').addEventListener('click', () => {
-  const tp = state.dlgCtx; if (!tp) return;
-  if (tp==='extrude') {
-    state.preset = 'custom';
-    state.features.push({id:state.nextId++,name:`Extrude (${state.features.length+1})`,type:'extrude',visible:true,
-      params:{dist:parseFloat(document.getElementById('dDist').value)||16,fillet:parseFloat(document.getElementById('dFil').value)||0,chamfer:parseFloat(document.getElementById('dChm').value)||0,color:state.partColor},
-      shapes: JSON.parse(JSON.stringify(state.sketchShapes))});
-    if (state.mode==='sketch') finishSketch();
-  } else if (tp==='revolve') {
-    state.preset = 'custom';
-    state.features.push({id:state.nextId++,name:`Revolve (${state.features.length+1})`,type:'revolve',visible:true,params:{angle:parseFloat(document.getElementById('dAng').value)||360,color:state.partColor}});
-    if (state.mode==='sketch') finishSketch();
-  } else if (tp==='hole') {
-    state.preset = 'custom';
-    state.features.push({id:state.nextId++,name:`Hole (${document.getElementById('dCnt').value}×)`,type:'hole',visible:true,
-      params:{dia:parseFloat(document.getElementById('dDia').value)||10,x:parseFloat(document.getElementById('dRad').value)||28,y:0,count:parseInt(document.getElementById('dCnt').value,10)||1}});
-  } else if (tp==='scale') {
-    state.scaleMult = Math.max(0.2, Math.min(5, parseFloat(document.getElementById('dScale').value)||1));
-  } else if (tp==='color') {
-    state.partColor = document.getElementById('dCol').value;
-  }
-  closeDlg(); updateNav(); rebuild3D(); toast('Feature applied');
-});
-
-// ==================== Exporters ====================
-function dl(content, name) {
-  const b = new Blob([content], {type:'text/plain'}), u = URL.createObjectURL(b), a = document.createElement('a');
-  a.href=u; a.download=name; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
-}
-function exportSTL() {
-  let out = 'solid nx10_studio_v2\n', tris = 0; modelGrp.updateMatrixWorld(true);
-  modelGrp.traverse(o => {
-    if (!o.isMesh || !o.geometry || o.material.wireframe) return;
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, pos = g.attributes.position;
-    const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), cb=new THREE.Vector3(), ab=new THREE.Vector3();
-    for (let i=0; i<pos.count; i+=3) {
-      a.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
-      b.fromBufferAttribute(pos,i+1).applyMatrix4(o.matrixWorld);
-      c.fromBufferAttribute(pos,i+2).applyMatrix4(o.matrixWorld);
-      cb.subVectors(c,b); ab.subVectors(a,b); cb.cross(ab).normalize();
-      out += `  facet normal ${cb.x.toFixed(4)} ${cb.y.toFixed(4)} ${cb.z.toFixed(4)}\n    outer loop\n      vertex ${a.x.toFixed(4)} ${a.y.toFixed(4)} ${a.z.toFixed(4)}\n      vertex ${b.x.toFixed(4)} ${b.y.toFixed(4)} ${b.z.toFixed(4)}\n      vertex ${c.x.toFixed(4)} ${c.y.toFixed(4)} ${c.z.toFixed(4)}\n    endloop\n  endfacet\n`;
-      tris++;
-    }
-  });
-  out += 'endsolid nx10_studio_v2\n';
-  if (!tris) { toast('Nothing to export yet!'); return; }
-  dl(out, `${state.preset}_nx10.stl`); toast(`STL exported (${tris.toLocaleString()} tris)`);
-}
-function exportOBJ() {
-  let out = '# NX 10 Studio v2 (mm)\n', off = 1; modelGrp.updateMatrixWorld(true);
-  modelGrp.traverse(o => {
-    if (!o.isMesh || !o.geometry || o.material.wireframe) return;
-    const p = o.geometry.attributes.position, v = new THREE.Vector3();
-    for (let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); out+=`v ${v.x.toFixed(4)} ${v.y.toFixed(4)} ${v.z.toFixed(4)}\n`;}
-    if (o.geometry.index){const idx=o.geometry.index; for(let i=0;i<idx.count;i+=3) out+=`f ${idx.getX(i)+off} ${idx.getX(i+1)+off} ${idx.getX(i+2)+off}\n`;}
-    else {for(let i=0;i<p.count;i+=3) out+=`f ${i+off} ${i+1+off} ${i+2+off}\n`;}
-    off += p.count;
-  });
-  dl(out, `${state.preset}_nx10.obj`); toast('OBJ exported');
-}
-
-// ==================== Action Router ====================
-function handleAct(act) {
+function act(a){
   document.getElementById('menuDd').classList.remove('open');
-  if (act==='import-file') document.getElementById('fileInput').click();
-  else if (act==='auto-trace') autoTracePdf();
-  else if (act==='enter-sketch') enterSketch('pan');
-  else if (act==='finish-sketch') finishSketch();
-  else if (act.startsWith('tool-')) enterSketch(act.replace('tool-',''));
-  else if (act==='undo-shape') { if(state.activePoly) state.activePoly.pop(); else state.sketchShapes.pop(); drawSketch(); }
-  else if (act==='clear-sketch') { state.sketchShapes=[]; state.activePoly=null; drawSketch(); toast('Sketch cleared'); }
-  else if (act==='feat-extrude') openDlg('extrude');
-  else if (act==='feat-revolve') openDlg('revolve');
-  else if (act==='feat-hole') openDlg('hole');
-  else if (act==='feat-fillet'||act==='feat-chamfer'||act==='feat-pattern') toast('Use Extrude dialog or PC NX 10 for advanced Boolean edits.');
-  else if (act==='sync-scale') openDlg('scale');
-  else if (act==='sync-color') openDlg('color');
-  else if (act==='load-lever') loadPreset('lever');
-  else if (act==='load-bush') loadPreset('bush');
-  else if (act==='load-flange') loadPreset('flange');
-  else if (act.startsWith('style-')) { state.renderStyle = act.replace('style-',''); rebuild3D(); renderRibbon(); }
-  else if (act==='export-stl') exportSTL();
-  else if (act==='export-obj') exportOBJ();
-  else if (act==='measure') {
-    const b = new THREE.Box3().setFromObject(modelGrp);
-    if (!b.isEmpty()) { const s = new THREE.Vector3(); b.getSize(s); toast(`Bounding Box: ${s.x.toFixed(1)} × ${s.z.toFixed(1)} × ${s.y.toFixed(1)} mm`); }
+  if(a==='go-welcome') showScreen('welcome');
+  else if(a==='new-model'){ state.preset='custom'; state.shapes=[]; state.features=[]; showScreen('workspace'); enterSk('rect'); updNav(); rebuild(); }
+  else if(a==='import-file') document.getElementById('fileInput').click();
+  else if(a==='open-lever') openPart('lever');
+  else if(a==='open-bush') openPart('bush');
+  else if(a==='open-flange') openPart('flange');
+  else if(a==='enter-sketch') enterSk('pan');
+  else if(a==='finish-sketch') finishSk();
+  else if(a.startsWith('tool-')) enterSk(a.replace('tool-',''));
+  else if(a==='clear-sketch'){ state.shapes=[]; drawSketch(); }
+  else if(a==='auto-trace') autoTrace();
+  else if(a.startsWith('st-')){ state.style=a.replace('st-',''); rebuild(); renderRibbon(); }
+  else if(a==='export-stl'||a==='export-obj') exportSTL();
+  else if(a==='show-help') toast('Welcome → Open Part or Import PDF/DXF → Sketch/Auto-3D → Export STL for PC NX 10!');
+  else if(a.startsWith('dlg-')){
+    state.dlgType=a.replace('dlg-',''); document.getElementById('dlgT').textContent=state.dlgType.toUpperCase();
+    document.getElementById('dlgB').innerHTML=`<div class="df"><label>Distance / Size</label><input id="dVal" type="number" value="16"></div>`;
+    document.getElementById('dlg').classList.add('open');
   }
 }
 
-// ==================== Wiring ====================
-document.getElementById('btnMenu').addEventListener('click', e => { e.stopPropagation(); document.getElementById('menuDd').classList.toggle('open'); });
-document.addEventListener('click', () => document.getElementById('menuDd').classList.remove('open'));
-document.querySelectorAll('#menuDd button').forEach(b => b.addEventListener('click', () => handleAct(b.dataset.act)));
-document.querySelectorAll('.r-tab').forEach(t => t.addEventListener('click', () => {
-  document.querySelectorAll('.r-tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); state.tab=t.dataset.tab; renderRibbon();
-}));
-document.querySelectorAll('.v-chip').forEach(c => c.addEventListener('click', () => setView(c.dataset.view)));
-document.getElementById('btnQuickImport').addEventListener('click', () => handleAct('import-file'));
-document.getElementById('btnQuickStl').addEventListener('click', () => exportSTL());
-document.getElementById('btnAutoExtrude').addEventListener('click', () => autoTracePdf());
-document.getElementById('btnNav').addEventListener('click', () => { document.getElementById('navigator').classList.toggle('hidden'); setTimeout(()=>{resizeThree();resizeSketch();drawSketch();},40); });
-document.getElementById('btnQuickSketch').addEventListener('click', () => state.mode==='sketch' ? finishSketch() : enterSketch('pan'));
-document.getElementById('btnFit').addEventListener('click', () => setView('fit'));
-document.getElementById('btnMeasureIcon').addEventListener('click', () => handleAct('measure'));
-document.getElementById('chkUnderlay').addEventListener('change', e => { state.showUnderlay=e.target.checked; buildUnderlay3D(); drawSketch(); });
-document.getElementById('rngOpacity').addEventListener('input', e => { state.underlayOpacity=e.target.value/100; document.getElementById('vOp').textContent=e.target.value+'%'; buildUnderlay3D(); drawSketch(); });
-document.getElementById('rngScale').addEventListener('input', e => { state.underlayScale=e.target.value/100; document.getElementById('vSc').textContent=e.target.value+'%'; buildUnderlay3D(); drawSketch(); });
-document.querySelectorAll('[data-plane]').forEach(p => p.addEventListener('click', () => {
-  document.querySelectorAll('[data-plane]').forEach(x=>x.classList.remove('active')); p.classList.add('active'); state.underlayPlane=p.dataset.plane; buildUnderlay3D(); toast(`2D Underlay set to ${state.underlayPlane.toUpperCase()} plane`);
-}));
+document.getElementById('dlgX').addEventListener('click',()=>document.getElementById('dlg').classList.remove('open'));
+document.getElementById('dlgC').addEventListener('click',()=>document.getElementById('dlg').classList.remove('open'));
+document.getElementById('dlgO').addEventListener('click',()=>{
+  const v=parseFloat(document.getElementById('dVal').value)||16;
+  if(state.dlgType==='extrude'&&state.shapes.length){ state.preset='custom'; state.features.push({id:state.nextId++,name:`Extrude (${v} mm)`,type:'extrude',visible:true,params:{dist:v},shapes:JSON.parse(JSON.stringify(state.shapes))}); finishSk(); updNav(); rebuild(); setV('iso'); }
+  document.getElementById('dlg').classList.remove('open');
+});
 
-function resizeThree() {
-  const w = document.getElementById('vp');
-  renderer.setSize(Math.max(1,w.clientWidth), Math.max(1,w.clientHeight), false);
-  camera.aspect = Math.max(1,w.clientWidth)/Math.max(1,w.clientHeight); camera.updateProjectionMatrix();
-}
-window.addEventListener('resize', () => { resizeThree(); resizeSketch(); drawSketch(); });
-function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); }
+document.getElementById('btnMenu').addEventListener('click',e=>{e.stopPropagation();document.getElementById('menuDd').classList.toggle('open');});
+document.getElementById('btnFileTab').addEventListener('click',e=>{e.stopPropagation();document.getElementById('menuDd').classList.toggle('open');});
+document.addEventListener('click',()=>document.getElementById('menuDd').classList.remove('open'));
+document.querySelectorAll('#menuDd button').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
+document.querySelectorAll('.rtab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.rtab').forEach(x=>x.classList.remove('active'));t.classList.add('active');state.tab=t.dataset.tab;renderRibbon();}));
+document.getElementById('wNew').addEventListener('click',()=>act('new-model'));
+document.getElementById('wImport').addEventListener('click',()=>act('import-file'));
+document.getElementById('wOpenLever').addEventListener('click',()=>openPart('lever'));
+document.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>openPart(el.dataset.open)));
+document.querySelectorAll('[data-v]').forEach(c=>c.addEventListener('click',()=>setV(c.dataset.v)));
+document.getElementById('btnNav').addEventListener('click',()=>document.getElementById('navigator').classList.toggle('hidden'));
+document.getElementById('btnSkToggle').addEventListener('click',()=>state.mode==='sketch'?finishSk():enterSk('pan'));
+document.getElementById('btnHomeBack').addEventListener('click',()=>showScreen('welcome'));
+document.getElementById('btnAutoU').addEventListener('click',()=>autoTrace());
+document.getElementById('chkU').addEventListener('change',e=>{state.showU=e.target.checked;buildU3D();drawSketch();});
+document.getElementById('rOp').addEventListener('input',e=>{state.uOp=e.target.value/100;document.getElementById('vOp').textContent=e.target.value+'%';buildU3D();drawSketch();});
+document.getElementById('rSc').addEventListener('input',e=>{state.uSc=e.target.value/100;document.getElementById('vSc').textContent=e.target.value+'%';buildU3D();drawSketch();});
 
-window.addEventListener('load', () => {
-  if (window.innerWidth < 740) document.getElementById('navigator').classList.add('hidden');
-  resizeThree(); resizeSketch(); renderRibbon(); loadPreset('lever'); loop();
+function resizeThree(){ const vp=document.getElementById('vp'); renderer.setSize(Math.max(1,vp.clientWidth),Math.max(1,vp.clientHeight),false); camera.aspect=Math.max(1,vp.clientWidth)/Math.max(1,vp.clientHeight); camera.updateProjectionMatrix(); }
+window.addEventListener('resize',()=>{resizeThree();resizeSketch();drawSketch();});
+function loop(){ requestAnimationFrame(loop); renderer.render(scene,camera); }
+
+window.addEventListener('load',()=>{
+  if(window.innerWidth<720) document.getElementById('navigator').classList.add('hidden');
+  renderRibbon(); resizeThree(); resizeSketch(); rebuild(); acam(); loop();
 });
 </script>
 </body>
